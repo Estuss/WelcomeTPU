@@ -191,8 +191,22 @@ public class AdminCardsController {
                 q.setCaption(d.caption());
                 q.setSource(d.source());
             }
-            case FACT -> {
-                // у FACT деталей нет
+            case FACT, STORY -> {
+                // у FACT и STORY деталей нет: текст -> content, изображение -> image_ids,
+                // ссылка на источник -> sources
+            }
+            case CUSTOM -> {
+                var d = req.customDetails();
+                if (d == null) {
+                    throw badRequest("Для типа CUSTOM обязательно поле custom_details");
+                }
+                CustomDetail c = card.getCustomDetails();
+                if (c == null) {
+                    c = new CustomDetail();
+                    c.setCard(card);
+                    card.setCustomDetails(c);
+                }
+                c.setPayload(requireValidJson(d.payload()));
             }
         }
 
@@ -220,6 +234,16 @@ public class AdminCardsController {
     private Asset requireAsset(String assetId) {
         return assetRepository.findById(assetId)
                 .orElseThrow(() -> badRequest("Ассет с id=%s не найден".formatted(assetId)));
+    }
+
+    /** Проверяет, что строка — валидный JSON, и возвращает её. */
+    private static String requireValidJson(String payload) {
+        try {
+            new com.fasterxml.jackson.databind.ObjectMapper().readTree(payload);
+        } catch (Exception e) {
+            throw badRequest("custom_details.payload должен быть валидным JSON: %s".formatted(e.getMessage()));
+        }
+        return payload;
     }
 
     /** sha256 от type, school_id, title, content — по схеме БД. */

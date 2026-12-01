@@ -2,9 +2,12 @@ package ru.tpu.welcomtpu.model;
 
 public enum CardType {
     FACT,
+    STORY,
     EVENT,
     STATISTIC,
         PERSON,
     MEDIA,
-    QR
+    QR,
+    /** Произвольная карточка: content хранит JSON для WYSIWYG-рендера. */
+    CUSTOM
 }

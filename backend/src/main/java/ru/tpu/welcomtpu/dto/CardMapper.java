@@ -25,7 +25,8 @@ public final class CardMapper {
                 CardDto.StatisticDetailsDto.from(c.getStatisticDetails()),
                 CardDto.PersonDetailsDto.from(c.getPersonDetails()),
                 CardDto.MediaDetailsDto.from(c.getMediaDetails()),
-                CardDto.QrDetailsDto.from(c.getQrDetails())
+                CardDto.QrDetailsDto.from(c.getQrDetails()),
+                CardDto.CustomDetailsDto.from(c.getCustomDetails())
         );
     }
 }

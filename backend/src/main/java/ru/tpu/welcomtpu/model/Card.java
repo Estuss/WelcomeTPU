@@ -84,4 +84,7 @@ public class Card {
 
     @OneToOne(mappedBy = "card", cascade = CascadeType.ALL, orphanRemoval = true)
     private QrDetail qrDetails;
+
+    @OneToOne(mappedBy = "card", cascade = CascadeType.ALL, orphanRemoval = true)
+    private CustomDetail customDetails;
 }
