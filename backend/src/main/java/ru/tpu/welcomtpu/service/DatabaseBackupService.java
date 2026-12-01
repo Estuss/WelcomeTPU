@@ -113,8 +113,10 @@ public class DatabaseBackupService {
         jdbcTemplate.query("SELECT * FROM " + qualified, (org.springframework.jdbc.core.RowCallbackHandler) rs -> {
             try {
                 ResultSetMetaData md = rs.getMetaData();
-                String colList = joinQualified(columns);
-                while (rs.next()) {
+                String colList = columns.stream().map(c -> "\"" + c + "\"")
+                        .collect(java.util.stream.Collectors.joining(", "));
+                // курсор уже стоит на первой строке (RowCallbackHandler вызывается построчно)
+                do {
                     StringBuilder row = new StringBuilder("INSERT INTO ").append(qualified)
                             .append(" (").append(colList).append(") VALUES (");
                     for (int i = 1; i <= md.getColumnCount(); i++) {
@@ -125,7 +127,7 @@ public class DatabaseBackupService {
                     }
                     row.append(");");
                     w.println(row);
-                }
+                } while (rs.next());
             } catch (Exception e) {
                 throw new IllegalStateException("Ошибка дампа таблицы " + table, e);
             }

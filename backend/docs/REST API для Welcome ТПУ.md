@@ -278,7 +278,7 @@ Set-Cookie: access_token=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0
 | Параметр    | Тип  | Обязательно | Описание                                                                                                 |
 | ----------- | ---- | ----------- | -------------------------------------------------------------------------------------------------------- |
 | `school_id` | long | нет         | Не передан -> карточки "ТПУ в целом" (`school_id IS NULL`). Передан -> карточки школы                    |
-| `type`      | enum | нет         | `FACT`, `EVENT`, `STATISTIC`, `PERSON`, `MEDIA`, `QR`. Без фильтра — все                                                    |
+| `type`      | enum | нет         | `FACT`, `STORY`, `EVENT`, `STATISTIC`, `PERSON`, `MEDIA`, `QR`, `CUSTOM`. Без фильтра — все                                                    |
 | `seed`      | UUID | нет         | Seed для перемешивания сортировки (см. ниже). Не передан -> бэк генерирует `UUID.randomUUID()` только для этого запроса и возвращает его в заголовке ответа `X-Seed` |
 
 **Сортировка подборки:** не случайная (`random()` PostgreSQL не используется). Порядок строк задаётся детерминированным выражением `md5(id::text || '-' || seed)` — фактически псевдослучайное, но воспроизводимое перемешивание: один и тот же `seed` всегда возвращает одинаковую выборку в одинаковом порядке. Это позволяет клиенту передавать `seed` для стабильной последовательности при пагинации.
@@ -304,7 +304,8 @@ Set-Cookie: access_token=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0
       "statistic_details": null,
       "person_details": null,
       "media_details": null,
-      "qr_details": null
+      "qr_details": null,
+      "custom_details": null
     },
     {
       "id": "550e8400-e29b-41d4-a716-446655440001",
@@ -527,6 +528,45 @@ Set-Cookie: access_token=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0
 }
 ```
 
+**Тело (пример `STORY`):**
+
+История о событии из прошлого ТПУ. Отдельной таблицы деталей нет:
+заголовок — `title`, текст истории — `content`, изображение — `image_ids`,
+ссылка на источник — `sources`.
+
+```json
+{
+  "type": "STORY",
+  "school_id": null,
+  "title": "Первая в мире дорога на магнитной подвеске",
+  "content": "В 1912–1914 годах профессор ТТИ Борис Вейнберг создал первую в мире действующую экспериментальную установку дороги на магнитной подвеске...",
+  "content_format": "MARKDOWN",
+  "sources": [ { "title": "Музей истории ТПУ", "url": "https://museum.tpu.ru" } ],
+  "image_ids": ["sha256abc"]
+}
+```
+
+**Тело (пример `CUSTOM`):**
+
+Произвольная карточка: `custom_details.payload` — любой валидный JSON,
+который фронтенд рендерит по своей WYSIWYG-схеме. Рекомендуется
+`content_format: "JSON"`. Сервер проверяет валидность JSON (400 при ошибке).
+
+```json
+{
+  "type": "CUSTOM",
+  "school_id": null,
+  "title": "Интерактивный таймлайн",
+  "content": "Произвольная WYSIWYG-карточка",
+  "content_format": "JSON",
+  "custom_details": {
+    "payload": "{\"blocks\":[{\"type\":\"hero\",\"style\":{\"bg\":\"#0033a0\",\"textColor\":\"#ffffff\"},\"content\":{\"heading\":\"ТПУ\",\"body\":\"120 лет истории\"}}]}"
+  },
+  "sources": [],
+  "image_ids": []
+}
+```
+
 **Ответ `201 Created`**. 
 
 
@@ -562,7 +602,38 @@ Set-Cookie: access_token=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0
 
 ---
 
-### 4.3. Изображения
+### 4.4. Резервная копия БД
+
+#### `GET /api/v1/admin/backup`
+
+**Доступ:** админ. 
+**Назначение:** скачать резервную копию базы данных в виде SQL-скрипта.
+
+**Ответ `200 OK`:**
+
+- `Content-Type: application/sql`
+- `Content-Disposition: attachment; filename="welcomtpu-backup-YYYYMMDD-HHMMSS.sql"`
+- Тело: дата-дамп всех таблиц схемы `public` (чистый JDBC, без `pg_dump`):
+  `BEGIN TRANSACTION;` → `TRUNCATE TABLE ... RESTART IDENTITY CASCADE;` →
+  `INSERT`-ы по всем таблицам (упорядочены по FK-зависимостям) → `COMMIT TRANSACTION;`
+
+**Восстановление:** накатить схему (миграции Flyway), затем:
+
+```bash
+psql -d welcomtpu -f welcomtpu-backup.sql
+```
+
+**Пример `curl`:**
+
+```bash
+curl -OJ 'https://welcome.tpu.ru/api/v1/admin/backup' -H 'Cookie: access_token=<jwt>'
+```
+
+**Ошибки:** `401` / `403` — нет токена / не админ; `500` — ошибка формирования дампа.
+
+---
+
+### 4.5. Изображения
 
 #### `POST /api/v1/admin/cards/{cardId}/images`
 
@@ -626,7 +697,7 @@ curl -X POST 'https://welcome.tpu.ru/api/v1/admin/cards/550e8400-e29b-41d4-a716-
 
 ---
 
-### 4.4. Отдача файлов
+### 4.5. Отдача файлов
 
 - Файлы лежат в `./uploads/{assetId}.{ext}`.
 - Отдаются через `WebMvcConfigurer.addResourceHandlers("/assets/**").addResourceLocations("file:./uploads/")`.
