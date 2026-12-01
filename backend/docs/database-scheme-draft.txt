@@ -4,17 +4,20 @@ Project WelcomeTPU {
 
 Enum card_type {
   FACT
+  STORY [note: 'история о событии из прошлого ТПУ: title + content + изображение (card_assets) + источник (card_sources), деталей не имеет']
   EVENT
   STATISTIC
   PERSON
   MEDIA
   QR
+  CUSTOM [note: 'произвольная карточка: JSON для WYSIWYG-рендера в custom_details.payload']
 }
 
 Enum content_format {
   PLAIN
   MARKDOWN
   HTML
+  JSON [note: 'для CUSTOM-карточек']
 }
 
 Table schools {
@@ -95,6 +98,15 @@ Table media_details {
   caption varchar(255)
   description text
   source varchar(500)
+}
+
+Table custom_details {
+  card_id uuid [pk, ref: - cards.id]
+  payload jsonb [not null, note: 'произвольный JSON для WYSIWYG-рендера']
+
+  Indexes {
+    payload [type: gin]
+  }
 }
 
 Table assets {
