@@ -28,7 +28,8 @@ public record AdminCardDto(
         @JsonProperty("statistic_details") CardDto.StatisticDetailsDto statisticDetails,
         @JsonProperty("person_details") CardDto.PersonDetailsDto personDetails,
         @JsonProperty("media_details") CardDto.MediaDetailsDto mediaDetails,
-        @JsonProperty("qr_details") CardDto.QrDetailsDto qrDetails
+        @JsonProperty("qr_details") CardDto.QrDetailsDto qrDetails,
+        @JsonProperty("custom_details") CardDto.CustomDetailsDto customDetails
 ) {
     public static AdminCardDto from(Card c) {
         return new AdminCardDto(
@@ -49,7 +50,8 @@ public record AdminCardDto(
                 CardDto.StatisticDetailsDto.from(c.getStatisticDetails()),
                 CardDto.PersonDetailsDto.from(c.getPersonDetails()),
                 CardDto.MediaDetailsDto.from(c.getMediaDetails()),
-                CardDto.QrDetailsDto.from(c.getQrDetails())
+                CardDto.QrDetailsDto.from(c.getQrDetails()),
+                CardDto.CustomDetailsDto.from(c.getCustomDetails())
         );
     }
 }

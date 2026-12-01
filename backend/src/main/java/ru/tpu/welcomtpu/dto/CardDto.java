@@ -19,8 +19,19 @@ public record CardDto(
         @JsonProperty("statistic_details") StatisticDetailsDto statisticDetails,
         @JsonProperty("person_details") PersonDetailsDto personDetails,
         @JsonProperty("media_details") MediaDetailsDto mediaDetails,
-        @JsonProperty("qr_details") QrDetailsDto qrDetails
+        @JsonProperty("qr_details") QrDetailsDto qrDetails,
+        @JsonProperty("custom_details") CustomDetailsDto customDetails
 ) {
+
+    /** Произвольный JSON для WYSIWYG-рендера (строка с валидным JSON). */
+    public record CustomDetailsDto(String payload) {
+        public static CustomDetailsDto from(ru.tpu.welcomtpu.model.CustomDetail c) {
+            if (c == null) {
+                return null;
+            }
+            return new CustomDetailsDto(c.getPayload());
+        }
+    }
 
     public record QrDetailsDto(
             @JsonProperty("target_url") String targetUrl,

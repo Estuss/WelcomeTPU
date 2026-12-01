@@ -56,6 +56,10 @@ public record CardUpsertRequest(
         @JsonProperty("qr_details")
         QrDetailsRequest qrDetails,
 
+        @Valid
+        @JsonProperty("custom_details")
+        CustomDetailsRequest customDetails,
+
         List<SourceRequest> sources,
 
         /** id существующих ассетов (sha256). */
@@ -88,14 +92,20 @@ public record CardUpsertRequest(
     ) {
     }
 
+    /** Произвольный JSON для WYSIWYG-рендера. */
+    public record CustomDetailsRequest(
+            @NotBlank String payload
+    ) {
+    }
+
     public record SourceRequest(
             @Size(max = 255) String title,
             @NotBlank @Size(max = 1024) String url
     ) {
     }
 
-    private static final Set<String> TYPES = Set.of("FACT", "EVENT", "STATISTIC", "PERSON", "MEDIA", "QR");
-    private static final Set<String> FORMATS = Set.of("PLAIN", "MARKDOWN", "HTML");
+    private static final Set<String> TYPES = Set.of("FACT", "STORY", "EVENT", "STATISTIC", "PERSON", "MEDIA", "QR", "CUSTOM");
+    private static final Set<String> FORMATS = Set.of("PLAIN", "MARKDOWN", "HTML", "JSON");
 
     public CardType parsedType() {
         String upper = type == null ? "" : type.trim().toUpperCase();
