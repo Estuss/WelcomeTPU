@@ -27,7 +27,7 @@
 .admin-header__actions { display: flex; align-items: center; gap: 16px; }
 
 .admin-main { flex: 1; display: flex; flex-direction: column; }
-.admin-page { width: 100%; padding: 20px 32px 40px; }
+.admin-page { width: 100%; max-width: 1440px; margin: 0 auto; padding: 20px 32px 40px; }
 .admin-title { margin: 0 0 20px; font-size: 32px; line-height: 40px; font-weight: 700; color: #000; }
 .admin-state { padding: 60px 32px; text-align: center; font-size: 18px; }
 .admin-state p { margin: 0 0 12px; }
@@ -60,6 +60,7 @@
 .btn--block { width: 100%; }
 .btn--lg { height: 36px; font-size: 16px; }
 .btn--create-mobile { display: none; }
+.btn--create-desktop { flex-shrink: 0; }
 
 /* ---------- Вход ---------- */
 .login {
@@ -104,7 +105,7 @@
   gap: 16px;
   margin-bottom: 16px;
 }
-.filters__selects { display: flex; gap: 32px; }
+.filters__selects { display: flex; align-items: center; gap: 32px; }
 .filters__selects .field__select { width: 190px; }
 
 .search {
@@ -132,6 +133,15 @@
   transition: opacity 0.2s var(--ease);
 }
 .cards-grid--loading { opacity: 0.5; }
+
+/* на средних экранах карточки в два столбца, чтобы кнопки не вылезали */
+@media (max-width: 1099px) {
+  .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .filters { flex-wrap: wrap; }
+  .search { width: 100%; max-width: none; }
+  .filters__selects { gap: 16px; }
+  .filters__selects .field__select { width: 190px; }
+}
 
 .acard {
   height: 174px;
@@ -176,8 +186,8 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.acard__actions { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.acard__actions .btn { width: 100%; }
+.acard__actions { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.acard__actions .btn { width: 100%; min-width: 0; padding: 0 8px; }
 
 .pager { display: flex; justify-content: center; gap: 16px; margin-top: 24px; }
 .pager__btn {
@@ -324,7 +334,7 @@
 @media (max-width: 767px) {
   .admin-header { height: 64px; padding: 0 25px; }
   .admin-header__logo img { height: 38px; }
-  .btn--header-create { display: none; }
+  .btn--create-desktop { display: none; }
   .btn--create-mobile { display: inline-flex; width: 100%; height: 40px; margin-bottom: 16px; font-size: 16px; }
 
   .admin-page { padding: 16px 25px 40px; }
