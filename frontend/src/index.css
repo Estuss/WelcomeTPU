@@ -154,8 +154,8 @@ button { font-family: inherit; }
 }
 .school__title {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 20px;
+  line-height: 22px;
   font-weight: 600;
   position: relative;
   z-index: 1;
@@ -171,7 +171,7 @@ button { font-family: inherit; }
   text-decoration: none;
 }
 .school__site:hover { text-decoration: underline; }
-.school__logo { position: absolute; right: 20px; bottom: 100px; width: 80px; height: 80px; object-fit: contain; display: block; }
+.school__logo { position: absolute; right: 20px; bottom: 100px; width: 64px; height: 64px; object-fit: contain; object-position: right bottom; display: block; }
 .school__btn {
   position: absolute;
   left: 20px;
@@ -524,7 +524,7 @@ button { font-family: inherit; }
   .school__site { left: 16px; bottom: 96px; }
   .school__logo { right: 16px; bottom: 98px; }
   .school__btn { left: 16px; right: 16px; bottom: 16px; height: 56px; }
-  .school__title { font-size: 24px; line-height: 28px; }
+  .school__title { font-size: 20px; line-height: 24px; }
 
   /* карточки */
   .viewer {
