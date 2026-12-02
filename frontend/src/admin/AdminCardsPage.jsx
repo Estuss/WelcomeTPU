@@ -119,6 +119,7 @@ function AdminCardsPage() {
             </select>
             <ChevronDown />
           </div>
+          <Link to="/admin/cards/new" className="btn btn--green btn--create-desktop">Создать карточку</Link>
         </div>
       </div>
 
