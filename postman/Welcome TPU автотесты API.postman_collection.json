@@ -1,0 +1,874 @@
+{
+  "info": {
+    "_postman_id": "72d21840-0520-4073-9fe9-e0173c4eb2a4",
+    "name": "Welcome TPU автотесты API",
+    "description": "Автотесты публичного API школ и карточек, проверок структуры, фильтрации, перемешивания, защиты /api/v1/admin/**, безопасности ответов об ошибках и Swagger.  \nЗапускать целиком или по папкам. Адрес задаётся переменной baseUrl.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "59436643",
+    "_collection_link": "https://go.postman.co/collection/59436643-72d21840-0520-4073-9fe9-e0173c4eb2a4?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "1. Школы — список и чтение (API-001, API-002, API-003)",
+      "item": [
+        {
+          "name": "API-001: Список школ — структура, пагинация и поля элементов",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Ответ в формате JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Тело ответа — объект со страницей content\", () => {",
+                  "    pm.expect(body).to.be.an(\"object\");",
+                  "    pm.expect(body.content).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "if (body.totalElements !== undefined) {",
+                  "    pm.test(\"totalElements согласован с длиной content\", () => {",
+                  "        pm.expect(body.totalElements).to.be.a(\"number\").and.at.least(body.content.length);",
+                  "    });",
+                  "}",
+                  "",
+                  "if (body.content.length > 0) {",
+                  "    const s = body.content[0];",
+                  "    pm.collectionVariables.set(\"schoolId\", s.id);",
+                  "    pm.collectionVariables.set(\"schoolName\", s.name);",
+                  "    pm.collectionVariables.set(\"schoolShort\", s.short_description === null || s.short_description === undefined ? \"null\" : s.short_description);",
+                  "    pm.collectionVariables.set(\"schoolUrl\", s.official_site_url === null || s.official_site_url === undefined ? \"null\" : s.official_site_url);",
+                  "",
+                  "    pm.test(\"У первой школы есть обязательные поля\", () => {",
+                  "        pm.expect(s).to.have.property(\"id\");",
+                  "        pm.expect(s).to.have.property(\"name\");",
+                  "    });",
+                  "    pm.test(\"id — число, name — непустая строка\", () => {",
+                  "        pm.expect(s.id).to.be.a(\"number\");",
+                  "        pm.expect(s.name).to.be.a(\"string\").and.not.empty;",
+                  "    });",
+                  "    pm.test(\"short_description и official_site_url — строка или null\", () => {",
+                  "        if (s.short_description !== undefined && s.short_description !== null) {",
+                  "            pm.expect(s.short_description).to.be.a(\"string\");",
+                  "        }",
+                  "        if (s.official_site_url !== undefined && s.official_site_url !== null) {",
+                  "            pm.expect(s.official_site_url).to.be.a(\"string\").and.match(/^https?:\\/\\//);",
+                  "        }",
+                  "    });",
+                  "    pm.test(\"У всех школ в списке уникальный id и непустое name\", () => {",
+                  "        const ids = body.content.map(x => x.id);",
+                  "        pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "        for (const item of body.content) {",
+                  "            pm.expect(item.name).to.be.a(\"string\").and.not.empty;",
+                  "        }",
+                  "    });",
+                  "} else {",
+                  "    pm.collectionVariables.set(\"schoolId\", \"\");",
+                  "    pm.test(\"Пустой список школ — корректный массив\", () => pm.expect(body.content).to.be.an(\"array\").that.is.empty);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schools?size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schools"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-002: Школа по id — сверка данных и форматов",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"schoolId\")) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.collectionVariables.get(\"baseUrl\") + \"/api/v1/schools?size=1\",",
+                  "        method: \"GET\",",
+                  "        header: { \"Accept\": \"application/json\" }",
+                  "    }, (err, res) => {",
+                  "        if (!err && res.code === 200) {",
+                  "            const items = res.json().content || [];",
+                  "            if (items.length > 0) {",
+                  "                const s = items[0];",
+                  "                pm.collectionVariables.set(\"schoolId\", s.id);",
+                  "                pm.collectionVariables.set(\"schoolName\", s.name);",
+                  "                pm.collectionVariables.set(\"schoolShort\", s.short_description === null || s.short_description === undefined ? \"null\" : s.short_description);",
+                  "                pm.collectionVariables.set(\"schoolUrl\", s.official_site_url === null || s.official_site_url === undefined ? \"null\" : s.official_site_url);",
+                  "            }",
+                  "        }",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const sid = pm.collectionVariables.get(\"schoolId\");",
+                  "if (!sid) {",
+                  "    pm.test.skip(\"Школа не найдена в БД, проверки пропущены\", () => {});",
+                  "} else {",
+                  "    pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "    pm.test(\"Ответ в формате JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "",
+                  "    const s = pm.response.json();",
+                  "    const norm = x => (x === null || x === undefined) ? \"null\" : x;",
+                  "",
+                  "    pm.test(\"id совпадает с запрошенным\", () => pm.expect(s.id).to.eql(Number(sid)));",
+                  "    pm.test(\"name совпадает со списком и не пустое\", () => {",
+                  "        pm.expect(s.name).to.be.a(\"string\").and.not.empty;",
+                  "        const expName = pm.collectionVariables.get(\"schoolName\");",
+                  "        if (expName) pm.expect(s.name).to.eql(expName);",
+                  "    });",
+                  "    pm.test(\"short_description совпадает со списком\", () => {",
+                  "        pm.expect(norm(s.short_description)).to.eql(pm.collectionVariables.get(\"schoolShort\"));",
+                  "    });",
+                  "    pm.test(\"official_site_url совпадает со списком и валиден при наличии\", () => {",
+                  "        pm.expect(norm(s.official_site_url)).to.eql(pm.collectionVariables.get(\"schoolUrl\"));",
+                  "        if (s.official_site_url) pm.expect(s.official_site_url).to.match(/^https?:\\/\\//);",
+                  "    });",
+                  "    if (s.created_at && s.updated_at) {",
+                  "        pm.test(\"Даты created_at и updated_at корректны и updated_at >= created_at\", () => {",
+                  "            const c = new Date(s.created_at).getTime();",
+                  "            const u = new Date(s.updated_at).getTime();",
+                  "            pm.expect(Number.isNaN(c)).to.be.false;",
+                  "            pm.expect(Number.isNaN(u)).to.be.false;",
+                  "            pm.expect(u).to.be.at.least(c);",
+                  "        });",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schools/{{schoolId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schools",
+                "{{schoolId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-003: Несуществующий id школы (999999999) -> 404 без 5xx",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Статус 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Нет ошибки сервера 5xx\", () => pm.expect(pm.response.code).to.be.below(500));",
+                  "pm.test(\"Тело ответа — валидный JSON-объект ошибки\", () => {",
+                  "    const err = pm.response.json();",
+                  "    pm.expect(err).to.be.an(\"object\");",
+                  "    if (err.status !== undefined) pm.expect(err.status).to.eql(404);",
+                  "});",
+                  "pm.test(\"Нет утечки стек-трейсов и внутренних путей\", () => {",
+                  "    const raw = pm.response.text();",
+                  "    pm.expect(raw).to.not.include(\"org.springframework.\");",
+                  "    pm.expect(raw).to.not.include(\"java.lang.\");",
+                  "    pm.expect(raw).to.not.include(\"/app/\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schools/999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schools",
+                "999999999"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Карточки — чтение, фильтры, структура и перемешивание (API-013..019)",
+      "item": [
+        {
+          "name": "API-013 / API-018: Карточки ТПУ без авторизации",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Статус 200 без авторизации\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Ответ в формате JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "",
+                  "const page = pm.response.json();",
+                  "pm.test(\"Структура ответа содержит массив content\", () => {",
+                  "    pm.expect(page).to.be.an(\"object\");",
+                  "    pm.expect(page.content).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Все карточки категории ТПУ имеют school_id === null\", () => {",
+                  "    for (const c of page.content) {",
+                  "        pm.expect(c.school_id).to.be.null;",
+                  "    }",
+                  "});",
+                  "pm.test(\"У каждой карточки есть id, type, title\", () => {",
+                  "    for (const c of page.content) {",
+                  "        pm.expect(c.id).to.exist;",
+                  "        pm.expect(c.type).to.be.a(\"string\").and.not.empty;",
+                  "        pm.expect(c.title).to.be.a(\"string\").and.not.empty;",
+                  "    }",
+                  "});",
+                  "pm.test(\"В выборке категории ТПУ нет дублей id\", () => {",
+                  "    const ids = page.content.map(c => c.id);",
+                  "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "});",
+                  "pm.collectionVariables.set(\"tpuCardIds\", JSON.stringify(page.content.map(c => c.id)));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cards?size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-014 / API-015 / API-016: Карточки по school_id (школа / пусто / несуществующая)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"schoolId\")) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.collectionVariables.get(\"baseUrl\") + \"/api/v1/schools?size=1\",",
+                  "        method: \"GET\",",
+                  "        header: { \"Accept\": \"application/json\" }",
+                  "    }, (err, res) => {",
+                  "        if (!err && res.code === 200) {",
+                  "            const items = res.json().content || [];",
+                  "            if (items.length > 0) pm.collectionVariables.set(\"schoolId\", items[0].id);",
+                  "        }",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "const sid = Number(pm.collectionVariables.get(\"schoolId\"));",
+                  "const page = pm.response.json();",
+                  "pm.test(\"content — массив\", () => pm.expect(page.content).to.be.an(\"array\"));",
+                  "if (sid) {",
+                  "    pm.test(\"Все возвращённые карточки привязаны к school_id = \" + sid, () => {",
+                  "        for (const c of page.content) {",
+                  "            pm.expect(c.school_id).to.eql(sid);",
+                  "        }",
+                  "    });",
+                  "}",
+                  "",
+                  "// Проверка несуществующей школы (API-016)",
+                  "pm.sendRequest({",
+                  "    url: pm.collectionVariables.get(\"baseUrl\") + \"/api/v1/cards?school_id=999999\",",
+                  "    method: \"GET\",",
+                  "    header: { \"Accept\": \"application/json\" }",
+                  "}, (err, res) => {",
+                  "    pm.test(\"Запрос с несуществующим school_id не даёт 5xx\", () => {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.be.below(500);",
+                  "        pm.expect([200, 404]).to.include(res.code);",
+                  "    });",
+                  "    if (res.code === 200) {",
+                  "        pm.test(\"При 200 для несуществующей школы content пуст\", () => {",
+                  "            pm.expect(res.json().content).to.be.an(\"array\").that.is.empty;",
+                  "        });",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cards?school_id={{schoolId}}&size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "school_id",
+                  "value": "{{schoolId}}"
+                },
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-017: Проверка типов карточек и вложенных деталей",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "const cards = pm.response.json().content || [];",
+                  "const allowedTypes = [\"FACT\", \"HISTORY\", \"EVENT\", \"STATISTIC\", \"PERSON\", \"MEDIA\", \"QR\"];",
+                  "",
+                  "pm.test(\"Тип каждой карточки входит в допустимый перечень\", () => {",
+                  "    for (const c of cards) {",
+                  "        pm.expect(allowedTypes).to.include(c.type);",
+                  "    }",
+                  "});",
+                  "pm.test(\"У карточек есть title и текстовое содержимое\", () => {",
+                  "    for (const c of cards) {",
+                  "        pm.expect(c.title).to.be.a(\"string\").and.not.empty;",
+                  "        if (c.content !== undefined && c.content !== null) {",
+                  "            pm.expect(c.content).to.be.a(\"string\");",
+                  "        }",
+                  "    }",
+                  "});",
+                  "pm.test(\"Поля event_details, statistic_details и qr_details валидны при наличии\", () => {",
+                  "    for (const c of cards) {",
+                  "        if (c.type === \"EVENT\" && c.event_details) {",
+                  "            pm.expect(c.event_details).to.be.an(\"object\");",
+                  "            if (c.event_details.start_date) {",
+                  "                pm.expect(c.event_details.start_date).to.be.a(\"string\").and.not.empty;",
+                  "            }",
+                  "        }",
+                  "        if (c.type === \"STATISTIC\" && c.statistic_details) {",
+                  "            pm.expect(c.statistic_details).to.be.an(\"object\");",
+                  "            pm.expect(Number.isNaN(Number(c.statistic_details.value))).to.be.false;",
+                  "        }",
+                  "        if (c.type === \"QR\" && c.qr_details) {",
+                  "            pm.expect(c.qr_details.target_url).to.be.a(\"string\").and.match(/^https?:\\/\\//);",
+                  "        }",
+                  "    }",
+                  "});",
+                  "pm.test(\"Массивы images и sources (если переданы) — массивы объектов с url\", () => {",
+                  "    for (const c of cards) {",
+                  "        if (Array.isArray(c.images)) {",
+                  "            for (const img of c.images) pm.expect(img.url).to.be.a(\"string\").and.not.empty;",
+                  "        }",
+                  "        if (Array.isArray(c.sources)) {",
+                  "            for (const src of c.sources) pm.expect(src.url).to.be.a(\"string\").and.not.empty;",
+                  "        }",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cards?size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-019: Серия запросов — полнота набора, отсутствие дублей и перемешивание",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Первый запрос вернул 200\", () => pm.response.to.have.status(200));",
+                  "const baseUrl = pm.collectionVariables.get(\"baseUrl\");",
+                  "const extraRuns = 4;",
+                  "const runsIds = [(pm.response.json().content || []).map(c => c.id)];",
+                  "",
+                  "function runNext(step) {",
+                  "    if (step > extraRuns) {",
+                  "        pm.test(\"В каждом из \" + runsIds.length + \" ответов нет дублей id\", () => {",
+                  "            for (const ids of runsIds) {",
+                  "                pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "            }",
+                  "        });",
+                  "        pm.test(\"Во всех ответах одинаковое количество карточек\", () => {",
+                  "            const baseLen = runsIds[0].length;",
+                  "            for (const ids of runsIds) pm.expect(ids.length).to.eql(baseLen);",
+                  "        });",
+                  "        pm.test(\"Множество id карточек совпадает во всех ответах\", () => {",
+                  "            const baseSorted = [...runsIds[0]].sort((a, b) => String(a).localeCompare(String(b)));",
+                  "            for (let i = 1; i < runsIds.length; i++) {",
+                  "                const curSorted = [...runsIds[i]].sort((a, b) => String(a).localeCompare(String(b)));",
+                  "                pm.expect(curSorted).to.eql(baseSorted);",
+                  "            }",
+                  "        });",
+                  "        if (runsIds[0].length >= 2) {",
+                  "            const signatures = new Set(runsIds.map(ids => ids.join(\",\")));",
+                  "            pm.test(\"Порядок карточек меняется хотя бы в части запросов\", () => {",
+                  "                pm.expect(signatures.size).to.be.above(1);",
+                  "            });",
+                  "        }",
+                  "        return;",
+                  "    }",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + \"/api/v1/cards?size=100\",",
+                  "        method: \"GET\",",
+                  "        header: { \"Accept\": \"application/json\" }",
+                  "    }, (err, res) => {",
+                  "        if (!err && res.code === 200) {",
+                  "            runsIds.push((res.json().content || []).map(c => c.id));",
+                  "        }",
+                  "        runNext(step + 1);",
+                  "    });",
+                  "}",
+                  "",
+                  "runNext(1);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cards?size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Безопасность админских эндпоинтов и документация (API-006..038, 042, 045)",
+      "item": [
+        {
+          "name": "API-006 / API-009 / API-012: Админские операции со школами без авторизации",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"POST /admin/schools без токена -> 401 или 403\", () => pm.expect([401, 403]).to.include(pm.response.code));",
+                  "pm.test(\"Нет 5xx при попытке POST без токена\", () => pm.expect(pm.response.code).to.be.below(500));",
+                  "",
+                  "const baseUrl = pm.collectionVariables.get(\"baseUrl\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/v1/admin/schools/1\",",
+                  "    method: \"PUT\",",
+                  "    header: { \"Content-Type\": \"application/json\" },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ name: \"Test\" }) }",
+                  "}, (err, res) => {",
+                  "    pm.test(\"PUT /admin/schools/{id} без токена -> 401 или 403\", () => {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect([401, 403]).to.include(res.code);",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/v1/admin/schools/1\",",
+                  "    method: \"DELETE\"",
+                  "}, (err, res) => {",
+                  "    pm.test(\"DELETE /admin/schools/{id} без токена -> 401 или 403\", () => {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect([401, 403]).to.include(res.code);",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Тестовая школа\",\n  \"short_description\": \"Краткое описание\",\n  \"full_description\": \"Полное описание\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/schools",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "schools"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-030 / API-031 / API-035 / API-038: Админские операции с карточками без/с битым токеном",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"POST /admin/cards без токена -> 401 или 403\", () => pm.expect([401, 403]).to.include(pm.response.code));",
+                  "pm.test(\"Нет 5xx при POST без токена\", () => pm.expect(pm.response.code).to.be.below(500));",
+                  "",
+                  "const baseUrl = pm.collectionVariables.get(\"baseUrl\");",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/v1/admin/cards\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Authorization\": \"{{bearer_token_1bsn}}\", \"Content-Type\": \"application/json\" },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ type: \"FACT\", title: \"t\", content: \"c\" }) }",
+                  "}, (err, res) => {",
+                  "    pm.test(\"POST /admin/cards с невалидным Bearer-токеном -> 401 или 403\", () => {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect([401, 403]).to.include(res.code);",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/v1/admin/cards/1\",",
+                  "    method: \"PUT\",",
+                  "    header: { \"Content-Type\": \"application/json\" },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ type: \"FACT\", title: \"t\", content: \"c\" }) }",
+                  "}, (err, res) => {",
+                  "    pm.test(\"PUT /admin/cards/{id} без токена -> 401 или 403\", () => {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect([401, 403]).to.include(res.code);",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/v1/admin/cards/1\",",
+                  "    method: \"DELETE\"",
+                  "}, (err, res) => {",
+                  "    pm.test(\"DELETE /admin/cards/{id} без токена -> 401 или 403\", () => {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect([401, 403]).to.include(res.code);",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"FACT\",\n  \"title\": \"Тестовый факт\",\n  \"content\": \"Тестовый текст\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/cards",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cards"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-042: Безопасность тел ошибок (400 / 404) — без стек-трейсов и путей",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"На некорректный id возвращается 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Нет ошибки сервера 5xx\", () => pm.expect(pm.response.code).to.be.below(500));",
+                  "pm.test(\"В ответе 400 нет стек-трейсов и внутренних путей\", () => {",
+                  "    const raw = pm.response.text();",
+                  "    pm.expect(raw).to.not.include(\"org.springframework.\");",
+                  "    pm.expect(raw).to.not.include(\"java.lang.\");",
+                  "    pm.expect(raw).to.not.match(/\\sat\\s+[\\w.$]+\\([\\w.]+:\\d+\\)/);",
+                  "    pm.expect(raw).to.not.include(\"/app/\");",
+                  "    pm.expect(raw).to.not.include(\"/workspace/\");",
+                  "});",
+                  "",
+                  "pm.sendRequest({",
+                  "    url: pm.collectionVariables.get(\"baseUrl\") + \"/api/v1/schools/999999999\",",
+                  "    method: \"GET\",",
+                  "    header: { \"Accept\": \"application/json\" }",
+                  "}, (err, res) => {",
+                  "    pm.test(\"На несуществующий id возвращается 404 без утечек\", () => {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(404);",
+                  "        const t = res.text();",
+                  "        pm.expect(t).to.not.include(\"org.springframework.\");",
+                  "        pm.expect(t).to.not.include(\"java.lang.\");",
+                  "        pm.expect(t).to.not.include(\"/app/\");",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schools/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schools",
+                "abc"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-045: Доступность OpenAPI / Swagger UI",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Swagger UI доступен и не отдаёт 5xx\", () => {",
+                  "    pm.expect(pm.response.code).to.be.below(500);",
+                  "    pm.expect([200, 301, 302]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test(\"Ответ не пуст\", () => pm.expect(pm.response.text()).to.be.a(\"string\").and.not.empty);",
+                  "",
+                  "pm.sendRequest({",
+                  "    url: pm.collectionVariables.get(\"baseUrl\") + \"/v3/api-docs\",",
+                  "    method: \"GET\"",
+                  "}, (err, res) => {",
+                  "    pm.test(\"Запрос /v3/api-docs выполнен без ошибки сети\", () => pm.expect(err).to.be.null);",
+                  "    const ct = res.headers.get(\"Content-Type\") || \"\";",
+                  "    pm.test(\"Спецификация /v3/api-docs отдаёт JSON, а не HTML\", () => {",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        pm.expect(ct).to.include(\"application/json\");",
+                  "    });",
+                  "    if (res.code === 200 && ct.includes(\"application/json\")) {",
+                  "        const spec = res.json();",
+                  "        pm.test(\"В OpenAPI есть объект paths\", () => pm.expect(spec.paths).to.be.an(\"object\"));",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/swagger-ui/index.html",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "swagger-ui",
+                "index.html"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "exec": [
+          "pm.test(\"Время ответа меньше 2 секунд\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+        ],
+        "type": "text/javascript"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://welcome-tpu.ru"
+    },
+    {
+      "key": "schoolId",
+      "value": ""
+    },
+    {
+      "key": "schoolName",
+      "value": ""
+    },
+    {
+      "key": "schoolShort",
+      "value": ""
+    },
+    {
+      "key": "schoolUrl",
+      "value": ""
+    },
+    {
+      "key": "tpuCardIds",
+      "value": "[]"
+    },
+    {
+      "key": "bearer_token_1bsn",
+      "secret": true
+    }
+  ]
+}
