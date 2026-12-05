@@ -22,6 +22,21 @@ function SearchIcon() {
   )
 }
 
+function SortIcon() {
+  return (
+    <svg className="field__lead" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M4 7h16M7 12h10M10 17h4" />
+    </svg>
+  )
+}
+
+const SORTS = [
+  { value: 'created_at,desc', label: 'Дата добавления: позже' },
+  { value: 'created_at,asc', label: 'Дата добавления: раньше' },
+  { value: 'updated_at,desc', label: 'Дата обновления: позже' },
+  { value: 'updated_at,asc', label: 'Дата обновления: раньше' },
+]
+
 function AdminCardsPage() {
   const [schools, setSchools] = useState([])
   const [data, setData] = useState(null) // страница от сервера
@@ -32,6 +47,8 @@ function AdminCardsPage() {
   const [search, setSearch] = useState('')
   const [type, setType] = useState('')
   const [schoolId, setSchoolId] = useState('')
+  const [published, setPublished] = useState('') // '' | 'true' | 'false'
+  const [sort, setSort] = useState(SORTS[0].value)
 
   // школы нужны для бейджей и фильтра
   useEffect(() => {
@@ -49,7 +66,7 @@ function AdminCardsPage() {
 
   const load = useCallback(() => {
     setStatus('loading')
-    getAdminCards({ page, search, type, schoolId })
+    getAdminCards({ page, search, type, schoolId, published, sort })
       .then((res) => {
         setData(res)
         setStatus('ready')
@@ -58,7 +75,7 @@ function AdminCardsPage() {
         setError(e.message)
         setStatus('error')
       })
-  }, [page, search, type, schoolId])
+  }, [page, search, type, schoolId, published, sort])
 
   useEffect(() => {
     load()
@@ -118,6 +135,22 @@ function AdminCardsPage() {
               ))}
             </select>
             <ChevronDown />
+          </div>
+          <div className="field__select">
+            <select value={published} onChange={(e) => { setPublished(e.target.value); setPage(0) }} aria-label="Статус">
+              <option value="">Статус</option>
+              <option value="true">Опубликованные</option>
+              <option value="false">Не опубликованные</option>
+            </select>
+            <ChevronDown />
+          </div>
+          <div className="field__select field__select--sort">
+            <SortIcon />
+            <select value={sort} onChange={(e) => { setSort(e.target.value); setPage(0) }} aria-label="Сортировка">
+              {SORTS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
           </div>
           <Link to="/admin/cards/new" className="btn btn--green btn--create-desktop">Создать карточку</Link>
         </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import AdminHeader from './AdminHeader'
-import { getMe, logout } from '../api/admin'
+import { downloadBackup, getMe, logout } from '../api/admin'
 import './admin.css'
 
 // Обёртка для всех страниц админки: проверяет вход и рисует шапку.
@@ -9,6 +9,7 @@ function AdminLayout() {
   const navigate = useNavigate()
   const [status, setStatus] = useState('checking') // checking | ok | error
   const [error, setError] = useState('')
+  const [backup, setBackup] = useState('idle') // idle | loading | error
 
   useEffect(() => {
     getMe()
@@ -31,6 +32,17 @@ function AdminLayout() {
     }
   }
 
+  const onBackup = async () => {
+    setBackup('loading')
+    try {
+      await downloadBackup()
+      setBackup('idle')
+    } catch (e) {
+      setBackup('error')
+      window.alert(`Не удалось скачать копию: ${e.message}`)
+    }
+  }
+
   if (status === 'checking') {
     return (
       <div className="admin">
@@ -50,8 +62,17 @@ function AdminLayout() {
 
   return (
     <div className="admin">
-      <AdminHeader>
-        <button className="btn btn--green" onClick={onLogout}>Выйти</button>
+      <AdminHeader
+        tools={
+          <>
+            <button className="btn btn--outline btn--header" onClick={onBackup} disabled={backup === 'loading'}>
+              {backup === 'loading' ? 'Готовим копию…' : 'Скачать резервную копию'}
+            </button>
+            <a className="btn btn--outline btn--header" href="/">На основной сайт</a>
+          </>
+        }
+      >
+        <button className="btn btn--green btn--header" onClick={onLogout}>Выйти</button>
       </AdminHeader>
       <main className="admin-main">
         <Outlet />

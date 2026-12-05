@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPost, apiPut, apiUpload } from './client'
+import { ApiError, apiDelete, apiGet, apiPost, apiPut, apiUpload } from './client'
 
 // ---------- вход ----------
 // GET /auth/me — 401, если не вошли
@@ -11,8 +11,39 @@ export const logout = () => apiPost('/auth/logout')
 export const PAGE_SIZE = 9
 
 // GET /admin/cards — список для админки (вместе с черновиками)
-export function getAdminCards({ page = 0, search, type, schoolId }) {
-  return apiGet('/admin/cards', { page, size: PAGE_SIZE, search, type, school_id: schoolId })
+// published: true | false | '' (все), sort: например 'created_at,desc'
+export function getAdminCards({ page = 0, search, type, schoolId, published, sort }) {
+  return apiGet('/admin/cards', { page, size: PAGE_SIZE, search, type, school_id: schoolId, published, sort })
+}
+
+// GET /admin/backup — файл .sql с копией базы. Скачиваем через blob,
+// чтобы при ошибке показать сообщение, а не уходить на страницу с JSON.
+export async function downloadBackup() {
+  let response
+  try {
+    response = await fetch('/api/v1/admin/backup')
+  } catch {
+    throw new ApiError('Нет связи с сервером', 0)
+  }
+  if (!response.ok) {
+    let problem = {}
+    try {
+      problem = await response.json()
+    } catch {
+      /* тела может не быть */
+    }
+    throw new ApiError(problem.detail || `Ошибка сервера (${response.status})`, response.status)
+  }
+  const match = /filename="?([^";]+)"?/.exec(response.headers.get('Content-Disposition') || '')
+  const filename = match ? match[1] : 'welcomtpu-backup.sql'
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
 }
 
 // В админском API нет GET /admin/cards/{id}, поэтому для редактирования
