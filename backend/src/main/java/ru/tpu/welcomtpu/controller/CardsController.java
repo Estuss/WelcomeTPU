@@ -14,7 +14,8 @@ import ru.tpu.welcomtpu.model.CardType;
 import ru.tpu.welcomtpu.model.Card;
 import ru.tpu.welcomtpu.repository.CardRepository;
 
-import java.util.Set;
+import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -24,11 +25,18 @@ public class CardsController {
 
     // открытие сессии на время маппинга ленивых связей (open-in-view выключен)
 
-    private static final Set<String> ALLOWED_TYPES = Set.of("FACT", "EVENT", "STATISTIC", "PERSON", "MEDIA");
-    private static final int DEFAULT_PAGE_SIZE = 50;
     private static final int MAX_PAGE_SIZE = 1000;
 
     private final CardRepository cardRepository;
+
+    /**
+     * GET /api/v1/cards/types — все поддерживаемые типы карточек.
+     * Ответ формируется из enum, чтобы клиенты не дублировали список типов.
+     */
+    @GetMapping("/types")
+    public List<String> types() {
+        return Arrays.stream(CardType.values()).map(Enum::name).toList();
+    }
 
     /**
      * GET /api/v1/cards — подборка карточек.
@@ -80,10 +88,12 @@ public class CardsController {
             return null;
         }
         String upper = type.trim().toUpperCase();
-        if (!ALLOWED_TYPES.contains(upper)) {
+        try {
+            return CardType.valueOf(upper);
+        } catch (IllegalArgumentException ignored) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Недопустимый тип карточки '%s'. Разрешено: %s".formatted(type, String.join(", ", ALLOWED_TYPES)));
+                    "Недопустимый тип карточки '%s'. Разрешено: %s".formatted(
+                            type, String.join(", ", Arrays.stream(CardType.values()).map(Enum::name).toList())));
         }
-        return CardType.valueOf(upper);
     }
 }

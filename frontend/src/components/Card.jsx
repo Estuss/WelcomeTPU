@@ -4,9 +4,10 @@ import { ArrowUpRight } from './Icons'
 
 const LABELS = {
   FACT: 'Факт',
-  HISTORY: 'История',
   EVENT: 'Мероприятие',
   STATISTIC: 'Статистика',
+  PERSON: 'Персона',
+  MEDIA: 'Медиа',
 }
 
 function ExtLink({ href, children }) {
@@ -18,7 +19,7 @@ function ExtLink({ href, children }) {
 }
 
 function Card({ card }) {
-  const label = LABELS[card.type] || ''
+  const label = LABELS[card.type] || card.type || ''
 
   if (card.type === 'STATISTIC') {
     return (

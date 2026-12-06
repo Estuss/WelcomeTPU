@@ -11,6 +11,7 @@
 | `GET`    | `/api/v1/schools`                            | Публичный | Список школ                         |
 | `GET`    | `/api/v1/schools/{id}`                       | Публичный | Данные школы                        |
 | `GET`    | `/api/v1/cards`                              | Публичный | Подборка карточек                   |
+| `GET`    | `/api/v1/cards/types`                        | Публичный | Поддерживаемые типы карточек        |
 | `GET`    | `/api/v1/cards/{id}`                         | Публичный | Данные карточки                     |
 | `GET`    | `/api/v1/admin/schools`                      | Админ     | Список школ                         |
 | `POST`   | `/api/v1/admin/schools`                      | Админ     | Создать школу                       |
@@ -267,6 +268,16 @@ Set-Cookie: access_token=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0
 ---
 
 ### 3.2. Карточки
+
+#### `GET /api/v1/cards/types`
+
+**Назначение:** получить актуальный список поддерживаемых типов карточек. Клиентам следует использовать этот endpoint для заполнения списков выбора.
+
+**Ответ `200 OK`:** массив кодов типов из `CardType` в бэкенде:
+
+```json
+["FACT", "EVENT", "STATISTIC", "PERSON", "MEDIA"]
+```
 
 #### `GET /api/v1/cards`
 
