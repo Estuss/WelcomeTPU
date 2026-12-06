@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { createCard, deleteCard, getCard, getCardTypes, updateCard, uploadCardImage } from '../api/admin'
 import { getSchools } from '../api/schools'
+import CalendarDatePicker from './CalendarDatePicker'
 import { TYPE_NAMES } from './format'
 
 const MAX_IMAGE_MB = 10
@@ -243,6 +244,11 @@ function AdminCardFormPage() {
   const set = (name) => (e) => {
     setForm((f) => ({ ...f, [name]: e.target.value }))
     setErrors((er) => ({ ...er, [name]: undefined }))
+  }
+
+  const setDate = (value) => {
+    setForm((f) => ({ ...f, date: value }))
+    setErrors((er) => ({ ...er, date: undefined }))
   }
 
   const pickFile = (f) => {
@@ -545,7 +551,7 @@ function AdminCardFormPage() {
             <>
               <div className="field-row">
                 <Field label="Дата" required error={errors.date}>
-                  <input type="date" value={form.date} onChange={set('date')} className={`field__date${form.date ? '' : ' is-empty'}`} />
+                  <CalendarDatePicker value={form.date} onChange={setDate} hasError={Boolean(errors.date)} />
                 </Field>
                 <Field label="Время" error={errors.time}>
                   <input type="text" placeholder="00:00 - 23:59" value={form.time} onChange={set('time')} />
