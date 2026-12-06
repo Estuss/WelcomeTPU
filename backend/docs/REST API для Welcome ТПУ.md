@@ -11,6 +11,7 @@
 | `GET`    | `/api/v1/schools`                            | Публичный | Список школ                         |
 | `GET`    | `/api/v1/schools/{id}`                       | Публичный | Данные школы                        |
 | `GET`    | `/api/v1/cards`                              | Публичный | Подборка карточек                   |
+| `GET`    | `/api/v1/cards/types`                        | Публичный | Типы карточек и отображаемые названия |
 | `GET`    | `/api/v1/cards/{id}`                         | Публичный | Данные карточки                     |
 | `GET`    | `/api/v1/admin/schools`                      | Админ     | Список школ                         |
 | `POST`   | `/api/v1/admin/schools`                      | Админ     | Создать школу                       |
@@ -267,6 +268,20 @@ Set-Cookie: access_token=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0
 ---
 
 ### 3.2. Карточки
+
+#### `GET /api/v1/cards/types`
+
+**Доступ:** публичный.
+**Назначение:** получить актуальный список типов карточек и названия для интерфейса.
+
+**Ответ `200 OK`:**
+
+```json
+[
+  { "code": "FACT", "label": "Факт" },
+  { "code": "CUSTOM", "label": "Кастом" }
+]
+```
 
 #### `GET /api/v1/cards`
 

@@ -23,7 +23,9 @@ mvn spring-boot:run        # запуск (требует запущенного
 
 ## Типы карточек
 
-`FACT`, `EVENT`, `STATISTIC`, `PERSON`, `MEDIA`, `QR`.
+`FACT`, `STORY`, `EVENT`, `STATISTIC`, `PERSON`, `MEDIA`, `QR`, `CUSTOM`.
+
+Актуальный список с названиями для интерфейса доступен через `GET /api/v1/cards/types`.
 
 У `QR` обязательны `qr_details.target_url` (URL, зашиваемый в QR), опциональны `caption`, `source`.
 

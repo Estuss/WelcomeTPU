@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { createCard, deleteCard, getCard, updateCard, uploadCardImage } from '../api/admin'
+import { createCard, deleteCard, getCard, getCardTypes, updateCard, uploadCardImage } from '../api/admin'
 import { getSchools } from '../api/schools'
-import { EDITABLE_TYPES, TYPE_NAMES } from './format'
+import { TYPE_NAMES } from './format'
 
 const MAX_IMAGE_MB = 10
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] // что принимает бэкенд
@@ -19,6 +19,19 @@ const EMPTY = {
   value: '',
   unit: '',
   period: '',
+  personName: '',
+  achievements: '',
+  mediaType: 'PHOTO',
+  mediaUrl: '',
+  qrTargetUrl: '',
+  qrCaption: '',
+  customPayload: JSON.stringify({
+    blocks: [{
+      type: 'hero',
+      style: { bg: '#0033a0', textColor: '#ffffff' },
+      content: { heading: 'Заголовок', body: 'Текст карточки' },
+    }],
+  }, null, 2),
 }
 
 // "10:00 - 14:00" -> { start: "10:00", end: "14:00" }
@@ -52,6 +65,19 @@ function toForm(card) {
     f.unit = s.unit || ''
     f.period = s.period || ''
   }
+  if (card.person_details) {
+    f.personName = card.person_details.full_name || ''
+    f.achievements = card.person_details.achievements || ''
+  }
+  if (card.media_details) {
+    f.mediaType = card.media_details.media_type || 'PHOTO'
+    f.mediaUrl = card.media_details.external_url || ''
+  }
+  if (card.qr_details) {
+    f.qrTargetUrl = card.qr_details.target_url || ''
+    f.qrCaption = card.qr_details.caption || ''
+  }
+  if (card.custom_details?.payload) f.customPayload = card.custom_details.payload
   return f
 }
 
@@ -166,6 +192,9 @@ function AdminCardFormPage() {
   const location = useLocation()
 
   const [schools, setSchools] = useState([])
+  const [typeOptions, setTypeOptions] = useState(
+    Object.entries(TYPE_NAMES).map(([code, label]) => ({ code, label })),
+  )
   const [card, setCard] = useState(location.state?.card ?? null) // исходная карточка при редактировании
   const [loadStatus, setLoadStatus] = useState(isNew || location.state?.card ? 'ready' : 'loading')
   const [loadError, setLoadError] = useState('')
@@ -178,6 +207,11 @@ function AdminCardFormPage() {
 
   useEffect(() => {
     getSchools().then(setSchools).catch(() => {})
+    getCardTypes().then((items) => {
+      if (Array.isArray(items)) {
+        setTypeOptions(items.map(({ code, label }) => ({ code, label: label || TYPE_NAMES[code] || code })))
+      }
+    }).catch(() => {})
   }, [])
 
   // открыли ссылку на редактирование напрямую: грузим карточку с сервера
@@ -224,24 +258,37 @@ function AdminCardFormPage() {
     setFile(f)
   }
 
-  const existingImage = card?.images?.[0] || null
+  const existingImage = card?.images?.[0] || card?.person_details?.photo || card?.media_details?.asset || null
   const hasImage = Boolean(file || existingImage)
   const previewUrl = filePreview || existingImage?.url || ''
 
-  const unsupported = card && !EDITABLE_TYPES.includes(card.type)
+  const availableTypes = card && !typeOptions.some((item) => item.code === card.type)
+    ? [...typeOptions, { code: card.type, label: TYPE_NAMES[card.type] || card.type }]
+    : typeOptions
 
   const validate = () => {
     const er = {}
     if (!form.school) er.school = 'Выберите подразделение'
     if (!form.type) er.type = 'Выберите тип'
     if (!form.title.trim()) er.title = 'Введите заголовок'
-    if (!form.content.trim()) er.content = 'Введите текст карточки'
+    if (form.type !== 'CUSTOM' && !form.content.trim()) er.content = 'Введите текст карточки'
     if (form.type === 'EVENT') {
       if (!form.date) er.date = 'Укажите дату'
       if (form.time.trim() && !parseTime(form.time)) er.time = 'Формат: 10:00 - 14:00'
     }
     if (form.type === 'STATISTIC') {
       if (form.value === '' || Number.isNaN(Number(form.value))) er.value = 'Введите число'
+    }
+    if (form.type === 'PERSON' && !form.personName.trim()) er.personName = 'Введите имя человека'
+    if (form.type === 'MEDIA' && form.mediaUrl.trim() && !/^https?:\/\/\S+$/i.test(form.mediaUrl.trim())) er.mediaUrl = 'Ссылка должна начинаться с http:// или https://'
+    if (form.type === 'MEDIA' && !form.mediaUrl.trim() && !file && !existingImage) er.mediaUrl = 'Добавьте ссылку на медиа или загрузите изображение'
+    if (form.type === 'QR' && !/^https?:\/\/\S+$/i.test(form.qrTargetUrl.trim())) er.qrTargetUrl = 'Укажите ссылку, начинающуюся с http:// или https://'
+    if (form.type === 'CUSTOM') {
+      try {
+        JSON.parse(form.customPayload)
+      } catch {
+        er.customPayload = 'Введите корректный JSON'
+      }
     }
     if (form.source.trim() && !/^https?:\/\/\S+$/i.test(form.source.trim())) er.source = 'Ссылка должна начинаться с http:// или https://'
     setErrors(er)
@@ -256,8 +303,8 @@ function AdminCardFormPage() {
       type: form.type,
       school_id: form.school === 'tpu' ? null : Number(form.school),
       title: form.title.trim(),
-      content: form.content,
-      content_format: card?.content_format || 'PLAIN',
+      content: form.type === 'CUSTOM' ? form.customPayload : form.content,
+      content_format: form.type === 'CUSTOM' ? 'JSON' : (card?.content_format || 'PLAIN'),
       // «Сохранить и опубликовать»: у новой карточки дата публикации — сейчас
       published_at: card?.published_at || new Date().toISOString(),
       // PUT заменяет карточку целиком, поэтому картинки и источники отправляем снова
@@ -293,6 +340,34 @@ function AdminCardFormPage() {
       body.statistic_details = details
       body.statisticDetails = details
     }
+    if (form.type === 'PERSON') {
+      body.person_details = {
+        full_name: form.personName.trim(),
+        photo_asset_id: card?.person_details?.photo?.id || null,
+        bio: form.content,
+        achievements: form.achievements.trim() || null,
+      }
+    }
+    if (form.type === 'MEDIA') {
+      body.media_details = {
+        media_type: form.mediaType,
+        asset_id: card?.media_details?.asset?.id || null,
+        external_url: form.mediaUrl.trim() || null,
+        caption: form.title.trim().slice(0, 255),
+        description: form.content,
+        source: source || null,
+      }
+    }
+    if (form.type === 'QR') {
+      body.qr_details = {
+        target_url: form.qrTargetUrl.trim(),
+        caption: form.qrCaption.trim() || null,
+        source: source || null,
+      }
+    }
+    if (form.type === 'CUSTOM') {
+      body.custom_details = { payload: form.customPayload }
+    }
     return body
   }
 
@@ -303,14 +378,27 @@ function AdminCardFormPage() {
 
     setSaving(true)
     let saved = null
+    let imageUploaded = false
     try {
       saved = isNew ? await createCard(buildBody()) : await updateCard(id, buildBody())
-      if (file) await uploadCardImage(saved.id, file)
+      if (file) {
+        const uploaded = await uploadCardImage(saved.id, file)
+        imageUploaded = true
+        if (form.type === 'PERSON' || (form.type === 'MEDIA' && form.mediaType === 'PHOTO')) {
+          const body = buildBody()
+          if (form.type === 'PERSON') body.person_details.photo_asset_id = uploaded.id
+          else body.media_details.asset_id = uploaded.id
+          saved = await updateCard(saved.id, body)
+        }
+      }
       navigate('/admin')
     } catch (err) {
-      if (saved && file) {
+      if (saved && file && !imageUploaded) {
         // сама карточка сохранилась, не загрузилась только картинка
         setServerError(`Карточка сохранена, но картинку загрузить не удалось: ${err.message}`)
+        if (isNew) navigate(`/admin/cards/${saved.id}`, { replace: true })
+      } else if (saved && imageUploaded) {
+        setServerError(`Карточка и изображение сохранены, но не удалось завершить привязку: ${err.message}`)
         if (isNew) navigate(`/admin/cards/${saved.id}`, { replace: true })
       } else {
         const fields = err.fields?.length ? ` (${err.fields.map((f) => `${f.field}: ${f.message}`).join('; ')})` : ''
@@ -349,14 +437,8 @@ function AdminCardFormPage() {
         {isNew ? 'Создание новой карточки' : 'Редактирование'}
       </h1>
 
-      {unsupported && (
-        <div className="notice">
-          Карточки типа «{TYPE_NAMES[card.type]}» пока нельзя редактировать в админке: для них ещё нет полей в форме.
-        </div>
-      )}
-
       <form className="form" onSubmit={onSubmit} noValidate>
-        <fieldset className="panel form__fields" disabled={saving || unsupported}>
+        <fieldset className="panel form__fields" disabled={saving}>
           <Field label="Привязка к школе / категории" required error={errors.school}>
             <div className="field__select">
               <select value={form.school} onChange={set('school')} className={form.school ? '' : 'is-empty'}>
@@ -373,11 +455,10 @@ function AdminCardFormPage() {
           <Field label="Тип заголовка" required error={errors.type}>
             <div className="field__select">
               <select value={form.type} onChange={set('type')} className={form.type ? '' : 'is-empty'}>
-                <option value="">{isMobile ? 'Выберите тип...' : 'Выберите тип (Факт, Мероприятие, Статистика)'}</option>
-                {EDITABLE_TYPES.map((t) => (
-                  <option key={t} value={t}>{TYPE_NAMES[t]}</option>
+                <option value="">{isMobile ? 'Выберите тип...' : 'Выберите тип карточки'}</option>
+                {availableTypes.map(({ code, label }) => (
+                  <option key={code} value={code}>{label}</option>
                 ))}
-                {card && !EDITABLE_TYPES.includes(card.type) && <option value={card.type}>{TYPE_NAMES[card.type]}</option>}
               </select>
               <ChevronDown />
             </div>
@@ -387,9 +468,11 @@ function AdminCardFormPage() {
             <input type="text" maxLength={1024} placeholder="Введите короткий и емкий заголовок" value={form.title} onChange={set('title')} />
           </Field>
 
-          <Field label="Основной текст" required error={errors.content}>
-            <textarea rows={5} placeholder="Основной текст, который будет отображаться на карточке..." value={form.content} onChange={set('content')} />
-          </Field>
+          {form.type !== 'CUSTOM' && (
+            <Field label="Основной текст" required error={errors.content}>
+              <textarea rows={5} placeholder="Основной текст, который будет отображаться на карточке..." value={form.content} onChange={set('content')} />
+            </Field>
+          )}
 
           <Media className="media--inline" previewUrl={previewUrl} hasImage={hasImage} onPick={pickFile} error={errors.file} />
 
@@ -407,6 +490,51 @@ function AdminCardFormPage() {
                 </Field>
               </div>
             </>
+          )}
+
+          {form.type === 'PERSON' && (
+            <>
+              <Field label="Имя человека" required error={errors.personName}>
+                <input type="text" maxLength={255} placeholder="Имя и фамилия" value={form.personName} onChange={set('personName')} />
+              </Field>
+              <Field label="Достижения">
+                <textarea rows={3} placeholder="Основные достижения" value={form.achievements} onChange={set('achievements')} />
+              </Field>
+            </>
+          )}
+
+          {form.type === 'MEDIA' && (
+            <>
+              <Field label="Вид медиа" required>
+                <div className="field__select">
+                  <select value={form.mediaType} onChange={set('mediaType')}>
+                    <option value="PHOTO">Фотография</option>
+                    <option value="VIDEO">Видео</option>
+                  </select>
+                  <ChevronDown />
+                </div>
+              </Field>
+              <Field label="Ссылка на медиа" error={errors.mediaUrl}>
+                <input type="url" placeholder="https://..." value={form.mediaUrl} onChange={set('mediaUrl')} />
+              </Field>
+            </>
+          )}
+
+          {form.type === 'QR' && (
+            <>
+              <Field label="Целевая ссылка QR-кода" required error={errors.qrTargetUrl}>
+                <input type="url" placeholder="https://..." value={form.qrTargetUrl} onChange={set('qrTargetUrl')} />
+              </Field>
+              <Field label="Подпись QR-кода">
+                <input type="text" maxLength={255} value={form.qrCaption} onChange={set('qrCaption')} />
+              </Field>
+            </>
+          )}
+
+          {form.type === 'CUSTOM' && (
+            <Field label="Данные карточки (JSON)" required error={errors.customPayload}>
+              <textarea rows={8} spellCheck="false" placeholder={'{"blocks": [...]}'} value={form.customPayload} onChange={set('customPayload')} />
+            </Field>
           )}
 
           <Field label={form.type === 'EVENT' ? 'Ссылка на регистрацию / подробности' : 'Источник'} error={errors.source}>
@@ -436,7 +564,7 @@ function AdminCardFormPage() {
           <section className="panel publish">
             <h2 className="panel__title">Публикация</h2>
             {serverError && <div className="notice notice--error" role="alert">{serverError}</div>}
-            <button type="submit" className="btn btn--green btn--block btn--lg" disabled={saving || unsupported}>
+            <button type="submit" className="btn btn--green btn--block btn--lg" disabled={saving}>
               {saving ? 'Сохраняем…' : 'Сохранить и опубликовать'}
             </button>
             <div className={`publish__row${isNew ? '' : ' publish__row--two'}`}>

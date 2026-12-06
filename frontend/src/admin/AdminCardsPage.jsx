@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Pagination from './Pagination'
-import { deleteCard, getAdminCards } from '../api/admin'
+import { deleteCard, getAdminCards, getCardTypes } from '../api/admin'
 import { getSchools } from '../api/schools'
 import { TYPE_NAMES, shortDate } from './format'
 
@@ -39,6 +39,7 @@ const SORTS = [
 
 function AdminCardsPage() {
   const [schools, setSchools] = useState([])
+  const [typeOptions, setTypeOptions] = useState(Object.entries(TYPE_NAMES).map(([code, label]) => ({ code, label })))
   const [data, setData] = useState(null) // страница от сервера
   const [status, setStatus] = useState('loading') // loading | error | ready
   const [error, setError] = useState('')
@@ -53,6 +54,9 @@ function AdminCardsPage() {
   // школы нужны для бейджей и фильтра
   useEffect(() => {
     getSchools().then(setSchools).catch(() => {})
+    getCardTypes().then((items) => {
+      if (Array.isArray(items)) setTypeOptions(items.map(({ code, label }) => ({ code, label: label || TYPE_NAMES[code] || code })))
+    }).catch(() => {})
   }, [])
 
   // поиск запускается, когда человек перестал печатать
@@ -121,8 +125,8 @@ function AdminCardsPage() {
           <div className="field__select">
             <select value={type} onChange={(e) => { setType(e.target.value); setPage(0) }} aria-label="Тип карточек">
               <option value="">Все типы карточек</option>
-              {Object.entries(TYPE_NAMES).map(([value, name]) => (
-                <option key={value} value={value}>{name}</option>
+              {typeOptions.map(({ code, label }) => (
+                <option key={code} value={code}>{label}</option>
               ))}
             </select>
             <ChevronDown />
@@ -173,7 +177,7 @@ function AdminCardsPage() {
               <article className="acard" key={card.id}>
                 <div className="acard__top">
                   <span className="acard__badge" style={{ background: badge.color }}>{badge.text}</span>
-                  <span className="acard__type">{TYPE_NAMES[card.type] || card.type}</span>
+                  <span className="acard__type">{typeOptions.find((item) => item.code === card.type)?.label || TYPE_NAMES[card.type] || card.type}</span>
                   <span className="acard__date">{shortDate(card.published_at || card.created_at)}</span>
                 </div>
                 <h2 className="acard__title">{card.title}</h2>

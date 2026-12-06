@@ -1,14 +1,13 @@
 export const TYPE_NAMES = {
   FACT: 'Факт',
+  STORY: 'История',
   EVENT: 'Мероприятие',
   STATISTIC: 'Статистика',
   PERSON: 'Персона',
   MEDIA: 'Медиа',
   QR: 'QR-код',
+  CUSTOM: 'Кастом',
 }
-
-// Типы, которые можно создавать в админке (у остальных в форме пока нет полей)
-export const EDITABLE_TYPES = ['FACT', 'EVENT', 'STATISTIC']
 
 // "2026-11-25T10:00:00Z" -> "25.11.26"
 export function shortDate(iso) {

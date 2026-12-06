@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Arrays;
 import java.util.Set;
 
 /**
@@ -104,17 +105,18 @@ public record CardUpsertRequest(
     ) {
     }
 
-    private static final Set<String> TYPES = Set.of("FACT", "STORY", "EVENT", "STATISTIC", "PERSON", "MEDIA", "QR", "CUSTOM");
     private static final Set<String> FORMATS = Set.of("PLAIN", "MARKDOWN", "HTML", "JSON");
 
     public CardType parsedType() {
-        String upper = type == null ? "" : type.trim().toUpperCase();
-        if (!TYPES.contains(upper)) {
+        String upper = type == null ? "" : type.trim().toUpperCase(java.util.Locale.ROOT);
+        try {
+            return CardType.valueOf(upper);
+        } catch (IllegalArgumentException ignored) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.BAD_REQUEST,
-                    "Недопустимый тип карточки '%s'. Разрешено: %s".formatted(type, String.join(", ", TYPES)));
+                    "Недопустимый тип карточки '%s'. Разрешено: %s".formatted(type,
+                            String.join(", ", Arrays.stream(CardType.values()).map(Enum::name).toList())));
         }
-        return CardType.valueOf(upper);
     }
 
     public ContentFormat parsedContentFormat() {
@@ -125,7 +127,7 @@ public record CardUpsertRequest(
         if (!FORMATS.contains(upper)) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.BAD_REQUEST,
-                    "Недопустимый content_format '%s'. Разрешено: PLAIN, MARKDOWN, HTML".formatted(contentFormat));
+                    "Недопустимый content_format '%s'. Разрешено: PLAIN, MARKDOWN, HTML, JSON".formatted(contentFormat));
         }
         return ContentFormat.valueOf(upper);
     }

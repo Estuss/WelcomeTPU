@@ -10,6 +10,9 @@ export const logout = () => apiPost('/auth/logout')
 // ---------- карточки ----------
 export const PAGE_SIZE = 9
 
+// GET /cards/types — типы и отображаемые названия из backend enum
+export const getCardTypes = () => apiGet('/cards/types')
+
 // GET /admin/cards — список для админки (вместе с черновиками)
 // published: true | false | '' (все), sort: например 'created_at,desc'
 export function getAdminCards({ page = 0, search, type, schoolId, published, sort }) {

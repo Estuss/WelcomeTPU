@@ -13,6 +13,7 @@ import ru.tpu.welcomtpu.dto.AdminCardDto;
 import ru.tpu.welcomtpu.model.CardType;
 import ru.tpu.welcomtpu.repository.CardRepository;
 
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
@@ -25,8 +26,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AdminCardsListController {
 
-    private static final Set<String> ALLOWED_TYPES =
-            Set.of("FACT", "EVENT", "STATISTIC", "PERSON", "MEDIA", "QR");
     private static final Set<String> ALLOWED_SORT_FIELDS =
             Set.of("createdAt", "updatedAt", "title", "publishedAt");
     private static final int MAX_PAGE_SIZE = 100;
@@ -59,11 +58,13 @@ public class AdminCardsListController {
             return null;
         }
         String upper = type.trim().toUpperCase(Locale.ROOT);
-        if (!ALLOWED_TYPES.contains(upper)) {
+        try {
+            return CardType.valueOf(upper);
+        } catch (IllegalArgumentException ignored) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Недопустимый тип карточки '%s'. Разрешено: %s".formatted(type, String.join(", ", ALLOWED_TYPES)));
+                    "Недопустимый тип карточки '%s'. Разрешено: %s".formatted(type,
+                            String.join(", ", Arrays.stream(CardType.values()).map(Enum::name).toList())));
         }
-        return CardType.valueOf(upper);
     }
 
     private static Sort toSort(String[] sort) {
