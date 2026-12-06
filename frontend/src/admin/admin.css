@@ -259,6 +259,26 @@
   transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
 .field textarea { height: auto; padding: 10px 14px; resize: vertical; line-height: 20px; }
+.field input[type='date'] {
+  color-scheme: light;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+.field input[type='date']::-webkit-calendar-picker-indicator {
+  margin-right: -4px;
+  padding: 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0.85;
+  filter: invert(34%) sepia(89%) saturate(530%) hue-rotate(86deg) brightness(87%) contrast(95%);
+  transition: background-color 0.2s var(--ease), filter 0.2s var(--ease), opacity 0.2s var(--ease);
+}
+.field input[type='date']::-webkit-calendar-picker-indicator:hover {
+  background: rgba(14, 146, 67, 0.12);
+  filter: invert(29%) sepia(90%) saturate(566%) hue-rotate(87deg) brightness(82%) contrast(98%);
+  opacity: 1;
+}
+.field input[type='date'].is-empty { color: #9ca3af; }
 .field input:focus,
 .field textarea:focus,
 .field select:focus,

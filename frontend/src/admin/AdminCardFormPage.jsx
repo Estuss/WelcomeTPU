@@ -545,7 +545,7 @@ function AdminCardFormPage() {
             <>
               <div className="field-row">
                 <Field label="Дата" required error={errors.date}>
-                  <input type="date" value={form.date} onChange={set('date')} className={form.date ? '' : 'is-empty'} />
+                  <input type="date" value={form.date} onChange={set('date')} className={`field__date${form.date ? '' : ' is-empty'}`} />
                 </Field>
                 <Field label="Время" error={errors.time}>
                   <input type="text" placeholder="00:00 - 23:59" value={form.time} onChange={set('time')} />
