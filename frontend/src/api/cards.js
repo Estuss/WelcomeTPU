@@ -21,15 +21,19 @@ function toCard(dto) {
     sourceUrl: dto.sources?.[0]?.url || null,
   }
 
-  if (dto.type === 'EVENT' && dto.event_details) {
-    const e = dto.event_details
-    const start = formatDate(e.start_date)
-    const end = formatDate(e.end_date)
-    const times = [formatTime(e.start_time), formatTime(e.end_time)].filter(Boolean).join('–')
+  if (dto.type === 'EVENT' && (dto.event_details || dto.eventDetails)) {
+    const e = dto.event_details || dto.eventDetails
+    card.startDate = e.start_date ?? e.startDate
+    card.endDate = e.end_date ?? e.endDate
+    card.startTime = e.start_time ?? e.startTime
+    card.endTime = e.end_time ?? e.endTime
+    const start = formatDate(card.startDate)
+    const end = formatDate(card.endDate)
+    const times = [formatTime(card.startTime), formatTime(card.endTime)].filter(Boolean).join('–')
     card.date = end && end !== start ? `${start} – ${end}` : start
     card.time = times
     card.place = e.location
-    card.linkUrl = e.details_url
+    card.linkUrl = e.details_url ?? e.detailsUrl
   }
 
   if (dto.type === 'STATISTIC' && dto.statistic_details) {
@@ -49,4 +53,28 @@ function toCard(dto) {
 export async function getCards(schoolId) {
   const page = await apiGet('/cards', { school_id: schoolId, size: 1000 })
   return page.content.map(toCard)
+}
+
+// Tomsk local time: event dates and times are supplied without an offset.
+export function upcomingEvents(cards, now = new Date()) {
+  const parts = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Tomsk', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  }).format(now).replace(' ', 'T')
+  const start = (c) => `${c.startDate}T${c.startTime || '00:00:00'}`
+  return cards.filter((c) => c.type === 'EVENT' && c.startDate && (
+    c.startTime ? start(c) >= parts : c.startDate >= parts.slice(0, 10)
+  )).sort((a, b) => start(a).localeCompare(start(b))).slice(0, 4)
+}
+
+export async function getCategoryCards(schoolId) {
+  const cards = []
+  const seed = Math.floor(Math.random() * 2147483647)
+  for (let page = 0; ; page += 1) {
+    const result = await apiGet('/cards', { school_id: schoolId, size: 100, page, seed })
+    cards.push(...result.content.map(toCard))
+    if (result.last === true || (Number.isInteger(result.totalPages) && page + 1 >= result.totalPages)
+      || !result.content.length || (result.totalPages == null && result.last == null && result.content.length < 100)) break
+  }
+  return cards
 }

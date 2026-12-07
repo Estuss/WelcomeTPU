@@ -2,6 +2,7 @@ import { Outlet, Route, Routes } from 'react-router-dom'
 import Header from './components/Header'
 import HomePage from './pages/HomePage'
 import CardsPage from './pages/CardsPage'
+import CategoryPage from './pages/CategoryPage'
 import AnnouncementsPage from './pages/AnnouncementsPage'
 import NotFoundPage from './pages/NotFoundPage'
 import AdminLayout from './admin/AdminLayout'
@@ -33,6 +34,8 @@ function App() {
 
       <Route element={<SiteLayout />}>
         <Route path="/" element={<HomePage />} />
+        <Route path="/tpu" element={<CategoryPage key="tpu" />} />
+        <Route path="/school/:schoolId" element={<CategoryPage key="school" />} />
         <Route path="/cards" element={<CardsPage />} />
         <Route path="/cards/:schoolId" element={<CardsPage />} />
         <Route path="/announcements" element={<AnnouncementsPage />} />

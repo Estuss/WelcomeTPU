@@ -49,7 +49,7 @@ function HomePage() {
             Выберите категорию «О Политехе» или интересующую вас инженерную школу, чтобы начать
             просмотр карточек.
           </p>
-          <Link to="/cards" className="about">
+          <Link to="/tpu" className="about">
             <span className="about__title">О Политехе</span>
             <span className="about__more">
               Читайте в нашей подборке
