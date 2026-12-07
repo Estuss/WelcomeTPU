@@ -220,13 +220,22 @@ public class AdminCardsController {
                     .build()));
         }
 
-        // картинки
-        card.getCardAssets().clear();
-        if (req.imageIds() != null) {
-            req.imageIds().forEach(assetId -> card.getCardAssets().add(CardAsset.builder()
-                    .card(card)
-                    .asset(requireAsset(assetId))
-                    .build()));
+        // картинки: НЕ clear()+rebuild — при повторном добавлении тех же ассетов
+        // Hibernate выполняет INSERT раньше DELETE по коллекции и падает
+        // с NonUniqueObjectException (500) на PK card_assets.
+        // Вместо этого синхронизируем коллекцию: оставляем существующие,
+        // удаляем отвязанные, добавляем только новые.
+        var desiredImageIds = req.imageIds() == null ? List.<String>of() : req.imageIds().stream().distinct().toList();
+        card.getCardAssets().removeIf(ca -> !desiredImageIds.contains(ca.getAsset().getId()));
+        for (String assetId : desiredImageIds) {
+            boolean alreadyLinked = card.getCardAssets().stream()
+                    .anyMatch(ca -> ca.getAsset().getId().equals(assetId));
+            if (!alreadyLinked) {
+                card.getCardAssets().add(CardAsset.builder()
+                        .card(card)
+                        .asset(requireAsset(assetId))
+                        .build());
+            }
         }
         return card;
     }
