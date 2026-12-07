@@ -37,7 +37,7 @@ function SchoolCard({ school, index = 0 }) {
         Сайт школы
       </a>
       {school.logo && <img className="school__logo" src={school.logo} alt="" />}
-      <Link className="school__btn" to={`/cards/${school.id}`}>
+      <Link className="school__btn" to={`/school/${school.id}`}>
         <span>К карточкам школы</span>
         <ArrowRight size={28} />
       </Link>
