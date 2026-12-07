@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import SchoolCard from '../components/SchoolCard'
 import { ArrowRight } from '../components/Icons'
@@ -13,22 +13,27 @@ function HomePage() {
   const [status, setStatus] = useState('loading') // loading | error | ready
   const [error, setError] = useState('')
 
-  const load = useCallback(() => {
+  const [attempt, setAttempt] = useState(0)
+  const retry = () => {
     setStatus('loading')
+    setAttempt((n) => n + 1)
+  }
+
+  useEffect(() => {
+    let active = true
     getSchools()
       .then((data) => {
+        if (!active) return
         setSchools(data)
         setStatus('ready')
       })
       .catch((e) => {
+        if (!active) return
         setError(e.message)
         setStatus('error')
       })
-  }, [])
-
-  useEffect(() => {
-    load()
-  }, [load])
+    return () => { active = false }
+  }, [attempt])
 
   return (
     <>
@@ -65,7 +70,7 @@ function HomePage() {
         {status === 'error' && (
           <div className="schools__state">
             <p>Не удалось загрузить школы. {error}</p>
-            <button className="state__btn" onClick={load}>Попробовать ещё раз</button>
+            <button className="state__btn" onClick={retry}>Попробовать ещё раз</button>
           </div>
         )}
         {status === 'ready' && schools.length === 0 && (

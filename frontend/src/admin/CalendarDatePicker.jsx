@@ -34,9 +34,14 @@ function CalendarDatePicker({ value, onChange, hasError = false }) {
   const year = view.getFullYear()
   const month = view.getMonth()
 
-  useEffect(() => {
-    if (open && value) setView(parseDate(value))
-  }, [open, value])
+  const [today, setToday] = useState(() => new Date())
+  const toggleCalendar = () => {
+    if (!open) {
+      setToday(new Date())
+      if (selected) setView(selected)
+    }
+    setOpen(!open)
+  }
 
   useEffect(() => {
     if (!open) return undefined
@@ -64,7 +69,7 @@ function CalendarDatePicker({ value, onChange, hasError = false }) {
   }, [year, month])
 
   const shiftMonth = (amount) => setView(new Date(year, month + amount, 1))
-  const years = Array.from({ length: 101 }, (_, index) => new Date().getFullYear() - 50 + index)
+  const years = Array.from({ length: 101 }, (_, index) => today.getFullYear() - 50 + index)
 
   return (
     <div className={`date-picker${hasError ? ' date-picker--error' : ''}`} ref={rootRef}>
@@ -73,7 +78,7 @@ function CalendarDatePicker({ value, onChange, hasError = false }) {
         className={`date-picker__trigger${value ? '' : ' date-picker__trigger--empty'}`}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen((isOpen) => !isOpen)}
+        onClick={toggleCalendar}
       >
         <span>{selected ? formatDate(selected) : 'ДД.ММ.ГГГГ'}</span>
         <svg className="date-picker__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -117,7 +122,7 @@ function CalendarDatePicker({ value, onChange, hasError = false }) {
             {days.map((day) => {
               const iso = toIsoDate(day)
               const isSelected = iso === value
-              const isToday = iso === toIsoDate(new Date())
+              const isToday = iso === toIsoDate(today)
               const isCurrentMonth = day.getMonth() === month
               const weekend = day.getDay() === 0 || day.getDay() === 6
               return (

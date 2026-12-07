@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useMemo, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Pagination from './Pagination'
 import { deleteCard, getAdminCards, getCardTypes } from '../api/admin'
@@ -41,7 +41,6 @@ function AdminCardsPage() {
   const [schools, setSchools] = useState([])
   const [typeOptions, setTypeOptions] = useState(Object.entries(TYPE_NAMES).map(([code, label]) => ({ code, label })))
   const [data, setData] = useState(null) // страница от сервера
-  const [status, setStatus] = useState('loading') // loading | error | ready
   const [error, setError] = useState('')
   const [page, setPage] = useState(0)
   const [searchInput, setSearchInput] = useState('')
@@ -68,22 +67,28 @@ function AdminCardsPage() {
     return () => clearTimeout(t)
   }, [searchInput])
 
-  const load = useCallback(() => {
-    setStatus('loading')
-    getAdminCards({ page, search, type, schoolId, published, sort })
-      .then((res) => {
-        setData(res)
-        setStatus('ready')
-      })
-      .catch((e) => {
-        setError(e.message)
-        setStatus('error')
-      })
-  }, [page, search, type, schoolId, published, sort])
+  const [revision, setRevision] = useState(0)
+  const request = useMemo(() => ({ page, search, type, schoolId, published, sort }),
+    [page, search, type, schoolId, published, sort])
+  const [result, setResult] = useState(null)
+  const status = result?.request === request && result.revision === revision ? result.status : 'loading'
+  const reload = () => setRevision((n) => n + 1)
 
   useEffect(() => {
-    load()
-  }, [load])
+    let active = true
+    getAdminCards(request)
+      .then((res) => {
+        if (!active) return
+        setData(res)
+        setResult({ request, revision, status: 'ready' })
+      })
+      .catch((e) => {
+        if (!active) return
+        setError(e.message)
+        setResult({ request, revision, status: 'error' })
+      })
+    return () => { active = false }
+  }, [request, revision])
 
   const onDelete = async (card) => {
     if (!window.confirm(`Удалить карточку «${card.title}»?`)) return
@@ -91,7 +96,7 @@ function AdminCardsPage() {
       await deleteCard(card.id)
       // если удалили последнюю на странице, возвращаемся назад
       if (data.content.length === 1 && page > 0) setPage(page - 1)
-      else load()
+      else reload()
     } catch (e) {
       window.alert(`Не удалось удалить: ${e.message}`)
     }
@@ -164,7 +169,7 @@ function AdminCardsPage() {
       {status === 'error' && (
         <div className="admin-state">
           <p>Не удалось загрузить карточки. {error}</p>
-          <button className="btn btn--outline" onClick={load}>Попробовать ещё раз</button>
+          <button className="btn btn--outline" onClick={reload}>Попробовать ещё раз</button>
         </div>
       )}
       {status !== 'error' && data && cards.length === 0 && <div className="admin-state">Карточек не найдено</div>}

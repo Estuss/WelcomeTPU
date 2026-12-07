@@ -155,18 +155,21 @@ function CategoryContent({ schoolId }) {
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let ignore = false
-    setData({ school: null, cards: [], status: 'loading', error: '' })
     Promise.all([schoolId ? getSchool(schoolId) : Promise.resolve(null), getCategoryCards(schoolId)])
       .then(([school, cards]) => { if (!ignore) setData({ school, cards, status: 'ready', error: '' }) })
       .catch((e) => { if (!ignore) setData({ school: null, cards: [], status: 'error', error: e.message }) })
     return () => { ignore = true }
   }, [schoolId, attempt])
+  const retry = () => {
+    setData({ school: null, cards: [], status: 'loading', error: '' })
+    setAttempt((i) => i + 1)
+  }
   const facts = data.cards.filter((card) => card.type !== 'EVENT')
   return <div className="category-page">
     <nav className="category-breadcrumb" aria-label="Хлебные крошки"><Link to="/">⌂ Главная</Link><span>/</span><span>{schoolId ? 'Наши школы' : 'Университет'}</span><span>/</span><strong>{schoolId ? data.school?.name || 'Школа' : 'О Политехе'}</strong></nav>
     {schoolId ? data.school && <SchoolHero school={data.school}/> : <UniversityHero cards={facts}/>}
     {data.status === 'loading' && <p className="category-empty">Загрузка…</p>}
-    {data.status === 'error' && <div className="category-empty"><p>Не удалось загрузить данные. {data.error}</p><button className="state__btn" onClick={() => setAttempt((i) => i + 1)}>Попробовать ещё раз</button></div>}
+    {data.status === 'error' && <div className="category-empty"><p>Не удалось загрузить данные. {data.error}</p><button className="state__btn" onClick={retry}>Попробовать ещё раз</button></div>}
     <Facts cards={facts} isSchool={Boolean(schoolId)} status={data.status}/>
     <Events events={upcomingEvents(data.cards)} isSchool={Boolean(schoolId)} status={data.status}/>
   </div>
