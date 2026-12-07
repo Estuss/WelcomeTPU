@@ -39,6 +39,7 @@ services:
       SPRING_CONFIG_IMPORT: optional:file:/opt/secret/backend-oauth.properties
     volumes:
       - ./.secret:/opt/secret:ro
+      - uploads:/app/uploads
     ports:
       - "8080:8080"
     healthcheck:
@@ -64,6 +65,7 @@ services:
 
 volumes:
   welcomtpu_pgdata:
+  uploads:
 
 networks:
   welcomtpu-net:
