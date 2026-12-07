@@ -1,0 +1,12 @@
+services:
+  backend:
+    environment:
+      SPRING_CONFIG_IMPORT: ""
+      AUTH_JWT_SECRET: "ci-only-test-key-not-for-production-1234567890"
+      AUTH_ADMIN_USER_IDS: ""
+      AUTH_ADMIN_USERNAMES: ""
+      AUTH_COOKIE_SECURE: "false"
+      OAUTH_TPU_CLIENT_ID: "ci-test"
+      OAUTH_TPU_CLIENT_SECRET: "ci-test"
+      OAUTH_TPU_REDIRECT_URI: "http://localhost:8080/api/v1/auth/callback"
+      OAUTH_SUCCESS_REDIRECT: "http://localhost:8080/"
