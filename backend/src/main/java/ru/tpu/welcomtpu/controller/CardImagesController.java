@@ -103,14 +103,29 @@ public class CardImagesController {
                     .build());
         });
 
+        // Файл мог быть потерян при пересоздании контейнера (см. uploads-volume
+        // в docker-compose.yml). Тот же контент -> тот же sha256 -> та же запись в БД
+        // и та же привязка, поэтому достаточно восстановить файл на диске.
+        // Расширение берём из url записи — файл должен совпасть с тем, что в БД.
+        String existingExt = asset.getUrl().substring(asset.getUrl().lastIndexOf('.') + 1);
+        Path target = Path.of("uploads", assetId + "." + existingExt);
+        if (Files.notExists(target)) {
+            try {
+                Files.createDirectories(target.getParent());
+                Files.write(target, bytes);
+            } catch (IOException e) {
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                        "Не удалось сохранить файл");
+            }
+        }
+
+        // Повторная загрузка того же файла — не ошибка, а починка: возвращаем ассет как есть.
         boolean attached = card.getCardAssets().stream()
                 .anyMatch(ca -> ca.getAsset().getId().equals(assetId));
-        if (attached) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Изображение уже привязано к этой карточке");
+        if (!attached) {
+            card.getCardAssets().add(CardAsset.builder().card(card).asset(asset).build());
+            cardRepository.save(card);
         }
-        card.getCardAssets().add(CardAsset.builder().card(card).asset(asset).build());
-        cardRepository.save(card);
         return AssetDto.from(asset);
     }
 

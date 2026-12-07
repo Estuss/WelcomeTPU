@@ -100,18 +100,35 @@ public class SchoolPhotosController {
                     .build());
         });
 
+        // Файл мог быть потерян при пересоздании контейнера (см. uploads-volume
+        // в docker-compose.yml). Тот же контент -> тот же sha256 -> та же запись в БД
+        // и та же привязка, поэтому достаточно восстановить файл на диске.
+        // Расширение берём из url записи — файл должен совпасть с тем, что в БД.
+        String existingExt = asset.getUrl().substring(asset.getUrl().lastIndexOf('.') + 1);
+        Path target = Path.of("uploads", assetId + "." + existingExt);
+        if (Files.notExists(target)) {
+            try {
+                Files.createDirectories(target.getParent());
+                Files.write(target, bytes);
+            } catch (IOException e) {
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                        "Не удалось сохранить файл");
+            }
+        }
+
+        // Повторная загрузка того же файла — не ошибка, а починка: 200 и ассет как есть.
         boolean attached = school.getPhotos().stream()
                 .anyMatch(sa -> sa.getAsset().getId().equals(assetId));
-        if (attached) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Фотография уже привязана к этой школе");
+        if (!attached) {
+            int position = school.getPhotos().stream()
+                    .mapToInt(SchoolAsset::getPosition)
+                    .max()
+                    .orElse(-1) + 1;
+            school.getPhotos().add(SchoolAsset.builder().school(school).asset(asset).position(position).build());
+            schoolRepository.save(school);
+            return ResponseEntity.status(HttpStatus.CREATED).body(AssetDto.from(asset));
         }
-        int position = school.getPhotos().stream()
-                .mapToInt(SchoolAsset::getPosition)
-                .max()
-                .orElse(-1) + 1;
-        school.getPhotos().add(SchoolAsset.builder().school(school).asset(asset).position(position).build());
-        schoolRepository.save(school);
-        return ResponseEntity.status(HttpStatus.CREATED).body(AssetDto.from(asset));
+        return ResponseEntity.ok(AssetDto.from(asset));
     }
 
     /**
