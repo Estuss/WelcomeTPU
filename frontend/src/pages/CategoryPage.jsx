@@ -66,7 +66,7 @@ function SchoolHero({ school }) {
   </section>
 }
 
-function Facts({ cards, isSchool }) {
+function Facts({ cards, isSchool, status }) {
   const [index, setIndex] = useState(0)
   const touch = useRef(null)
   const active = Math.min(index, Math.max(0, cards.length - 1))
@@ -76,7 +76,7 @@ function Facts({ cards, isSchool }) {
   const count = `${active + 1} из ${cards.length}`
   return <section className="category-section">
     <div className="category-section-head"><h2>{isSchool ? 'Факты о школе' : 'Факты о ТПУ'}</h2>{card && <span className="category-count">{count}</span>}</div>
-    {!card ? <p className="category-empty">Карточек пока нет</p> : <>
+    {!card ? <p className="category-empty">{status === 'loading' ? 'Загрузка карточек…' : status === 'error' ? 'Не удалось загрузить карточки' : 'Карточек пока нет'}</p> : <>
       <div className="category-fact-stage" onTouchStart={(e) => { touch.current = [e.touches[0].clientX, e.touches[0].clientY] }} onTouchEnd={(e) => {
         if (!touch.current) return
         const dx = e.changedTouches[0].clientX - touch.current[0], dy = e.changedTouches[0].clientY - touch.current[1]
@@ -127,7 +127,7 @@ function EventPopup({ event, onClose }) {
     <div className="category-popup-links">{event.sourceUrl && <External href={event.sourceUrl}>Источник</External>}{event.linkUrl && <External className="category-primary" href={event.linkUrl}>Перейти к мероприятию</External>}</div>
   </dialog>
 }
-function Events({ events, isSchool }) {
+function Events({ events, isSchool, status }) {
   const [selected, setSelected] = useState(null)
   const [position, setPosition] = useState(0)
   const rail = useRef(null)
@@ -144,7 +144,7 @@ function Events({ events, isSchool }) {
         {event.imageUrl && <img className="category-event-img" src={event.imageUrl} alt=""/>}
         <div className="category-event-body"><h3>{event.title}</h3>{event.place && <p><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>{event.place}</p>}<button className="category-link" type="button" onClick={() => setSelected(event)}>О мероприятии <ArrowRight size={15}/></button></div>
       </article> })}
-    </div>{events.length > 1 && <div className="category-event-controls"><Arrow back onClick={() => scroll(-1)} disabled={position < 0.01}/><Arrow onClick={() => scroll(1)} disabled={position > 0.99}/></div>}</> : <p className="category-empty">Предстоящих мероприятий пока нет</p>}
+    </div>{events.length > 1 && <div className="category-event-controls"><Arrow back onClick={() => scroll(-1)} disabled={position < 0.01}/><Arrow onClick={() => scroll(1)} disabled={position > 0.99}/></div>}</> : <p className="category-empty">{status === 'loading' ? 'Загрузка мероприятий…' : status === 'error' ? 'Не удалось загрузить мероприятия' : 'Предстоящих мероприятий пока нет'}</p>}
     {selected && <EventPopup event={selected} onClose={() => setSelected(null)}/>}
   </section>
 }
@@ -166,7 +166,8 @@ function CategoryContent({ schoolId }) {
     {schoolId ? data.school && <SchoolHero school={data.school}/> : <UniversityHero cards={facts}/>}
     {data.status === 'loading' && <p className="category-empty">Загрузка…</p>}
     {data.status === 'error' && <div className="category-empty"><p>Не удалось загрузить данные. {data.error}</p><button className="state__btn" onClick={() => setAttempt((i) => i + 1)}>Попробовать ещё раз</button></div>}
-    {data.status === 'ready' && <><Facts cards={facts} isSchool={Boolean(schoolId)}/><Events events={upcomingEvents(data.cards)} isSchool={Boolean(schoolId)}/></>}
+    <Facts cards={facts} isSchool={Boolean(schoolId)} status={data.status}/>
+    <Events events={upcomingEvents(data.cards)} isSchool={Boolean(schoolId)} status={data.status}/>
   </div>
 }
 export default function CategoryPage() {

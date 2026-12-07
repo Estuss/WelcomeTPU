@@ -68,13 +68,21 @@ export function upcomingEvents(cards, now = new Date()) {
 }
 
 export async function getCategoryCards(schoolId) {
-  const cards = []
-  const seed = Math.floor(Math.random() * 2147483647)
-  for (let page = 0; ; page += 1) {
-    const result = await apiGet('/cards', { school_id: schoolId, size: 100, page, seed })
-    cards.push(...result.content.map(toCard))
-    if (result.last === true || (Number.isInteger(result.totalPages) && page + 1 >= result.totalPages)
-      || !result.content.length || (result.totalPages == null && result.last == null && result.content.length < 100)) break
+  // Use the same query as the existing card viewer first.
+  try {
+    return await getCards(schoolId)
+  } catch (error) {
+    if (error.status !== 400) throw error
   }
-  return cards
+  // Some deployments limit page size. Avoid the optional seed parameter.
+  const cards = new Map()
+  const size = 20
+  for (let page = 0; ; page += 1) {
+    const result = await apiGet('/cards', { school_id: schoolId, size, page })
+    const before = cards.size
+    for (const dto of result.content) cards.set(dto.id, toCard(dto))
+    if (result.last === true || (Number.isInteger(result.totalPages) && page + 1 >= result.totalPages)
+      || !result.content.length || cards.size === before || (result.totalPages == null && result.last == null && result.content.length < size)) break
+  }
+  return [...cards.values()]
 }
