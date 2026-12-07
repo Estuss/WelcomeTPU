@@ -86,7 +86,8 @@ function Facts({ cards, isSchool, status }) {
         <div className="category-fact-desktop-arrow"><Arrow back onClick={prev} disabled={active === 0}/></div>
         <article className="category-fact" key={card.id}>
           <div className="category-fact-body"><div className="category-kicker">{labels[card.type] || card.type}</div><h3>{card.title}</h3>{card.text && <p>{card.text}</p>}{card.sourceUrl && <External href={card.sourceUrl}>Источник</External>}</div>
-          <div className="category-fact-art">{card.imageUrl ? <img src={card.imageUrl} alt="" /> : <div className="category-cube" aria-hidden="true"><svg viewBox="0 0 120 130"><path fill="#25ad42" d="M60 4 116 36 60 68 4 36Z"/><path fill="#07803b" d="M4 36 60 68 60 126 4 94Z"/><path fill="#196b2d" d="M60 68 116 36 116 94 60 126Z"/></svg></div>}
+          <div className="category-fact-visual">
+            <div className="category-fact-art">{card.imageUrl ? <img src={card.imageUrl} alt="" /> : <div className="category-cube" aria-hidden="true"><svg viewBox="0 0 120 130"><path fill="#25ad42" d="M60 4 116 36 60 68 4 36Z"/><path fill="#07803b" d="M4 36 60 68 60 126 4 94Z"/><path fill="#196b2d" d="M60 68 116 36 116 94 60 126Z"/></svg></div>}</div>
             {card.value != null && <div className="category-stat"><strong>{card.value}</strong>{card.label && <span>{card.label}</span>}</div>}
           </div>
         </article>
