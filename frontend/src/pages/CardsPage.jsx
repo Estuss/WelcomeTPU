@@ -7,6 +7,10 @@ import { getSchool } from '../api/schools'
 
 function CardsPage() {
   const { schoolId } = useParams()
+  return <CardsViewer key={schoolId || 'tpu'} schoolId={schoolId} />
+}
+
+function CardsViewer({ schoolId }) {
   const navigate = useNavigate()
   const [schoolName, setSchoolName] = useState('')
   const title = schoolId ? schoolName : 'О ТПУ'
@@ -18,30 +22,33 @@ function CardsPage() {
   const touchStart = useRef(null)
   const [dir, setDir] = useState('next') // куда листаем, для анимации
 
-  const load = useCallback(() => {
+  const [attempt, setAttempt] = useState(0)
+  const retry = () => {
     setStatus('loading')
-    setIndex(0)
+    setAttempt((n) => n + 1)
+  }
+
+  useEffect(() => {
+    let active = true
     getCards(schoolId)
       .then((data) => {
+        if (!active) return
         setCards(data)
         setStatus('ready')
       })
       .catch((e) => {
+        if (!active) return
         setError(e.message)
         setStatus('error')
       })
     // название школы для заголовка; если не загрузилось, заголовок просто будет пустым
-    setSchoolName('')
     if (schoolId) {
       getSchool(schoolId)
-        .then((s) => setSchoolName(s.name))
+        .then((s) => { if (active) setSchoolName(s.name) })
         .catch(() => {})
     }
-  }, [schoolId])
-
-  useEffect(() => {
-    load()
-  }, [load])
+    return () => { active = false }
+  }, [schoolId, attempt])
 
   // последний экран "Спасибо за просмотр" считается отдельным шагом
   const total = cards.length + 1
@@ -88,7 +95,7 @@ function CardsPage() {
     content = (
       <div className="state">
         <p>Не удалось загрузить карточки. {error}</p>
-        <button className="state__btn" onClick={load}>Попробовать ещё раз</button>
+        <button className="state__btn" onClick={retry}>Попробовать ещё раз</button>
       </div>
     )
   } else if (cards.length === 0) {

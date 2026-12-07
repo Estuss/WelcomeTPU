@@ -232,14 +232,10 @@ function AdminCardFormPage() {
 
   // превью выбранного файла
   useEffect(() => {
-    if (!file) {
-      setFilePreview('')
-      return undefined
+    return () => {
+      if (filePreview) URL.revokeObjectURL(filePreview)
     }
-    const url = URL.createObjectURL(file)
-    setFilePreview(url)
-    return () => URL.revokeObjectURL(url)
-  }, [file])
+  }, [filePreview])
 
   const set = (name) => (e) => {
     setForm((f) => ({ ...f, [name]: e.target.value }))
@@ -261,6 +257,7 @@ function AdminCardFormPage() {
       return
     }
     setErrors((er) => ({ ...er, file: undefined }))
+    setFilePreview(URL.createObjectURL(f))
     setFile(f)
   }
 
