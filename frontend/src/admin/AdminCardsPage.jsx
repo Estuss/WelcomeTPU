@@ -162,9 +162,8 @@ function AdminCardsPage() {
     }
   }
 
-  const toggleVisibility = async (card) => {
+  const toggleVisibility = async (card, publishedAt) => {
     if (changingVisibilityId !== null) return
-    const publishedAt = card.published_at ? null : new Date().toISOString()
     setChangingVisibilityId(card.id)
     setVisibilityError('')
     try {
@@ -269,7 +268,7 @@ function AdminCardsPage() {
                     aria-label={`${visibilityLabel} «${card.title}»`}
                     title={visibilityLabel}
                     disabled={changingVisibilityId !== null || status === 'loading'}
-                    onClick={() => toggleVisibility(card)}
+                    onClick={() => toggleVisibility(card, visible ? null : new Date().toISOString())}
                   >
                     <VisibilityIcon visible={visible} />
                   </button>
