@@ -1,3 +1,4 @@
+import DesktopPreview from '../admin/DesktopPreview'
 import PreviewSheet from '../admin/PreviewSheet'
 import { useRef, useState } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
@@ -77,7 +78,9 @@ export default function CustomEditor({ payload, onChange, files, card, disabled 
   const image = editor.isActive('image') && editor.getAttributes('image')
   return <section className="custom-editor">
     <div className="custom-head"><h2>Содержимое карточки</h2><div className="custom-tabs">
-      {Object.entries({ edit:'Редактор', desktop:'Десктоп', mobile:'Телефон' }).map(([id,label]) => button(label, () => setMode(id), label, mode === id))}
+      {button('Редактор', () => setMode('edit'), 'Редактор', mode === 'edit')}
+      <DesktopPreview card={card} files={files} disabled={disabled} />
+      {button('Телефон', () => setMode('mobile'), 'Телефон', mode === 'mobile')}
     </div></div>
     {mode === 'edit' ? <div className="custom-paper">
       <div className="custom-tools" role="toolbar" aria-label="Форматирование">
