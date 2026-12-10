@@ -6,7 +6,7 @@ export const TYPE_NAMES = {
   PERSON: 'Персона',
   MEDIA: 'Медиа',
   QR: 'QR-код',
-  CUSTOM: 'Кастом',
+  CUSTOM: 'Свободная карточка',
 }
 
 // "2026-11-25T10:00:00Z" -> "25.11.26"
