@@ -87,22 +87,10 @@
   animation: confirm-rise-in 0.2s ease-out;
 }
 @keyframes confirm-rise-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
-.confirm-dialog__icon {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 18px;
-  border-radius: 14px;
-  background: #e8f5ec;
-  color: var(--green);
-  font-size: 24px;
-  font-weight: 700;
-}
 .confirm-dialog__title { margin: 0; color: #111827; font-size: 20px; line-height: 28px; font-weight: 700; }
 .confirm-dialog__message { margin: 10px 0 24px; color: #59645d; font-size: 15px; line-height: 23px; overflow-wrap: anywhere; }
 .confirm-dialog__error { margin: -12px 0 18px; color: #c62828; font-size: 14px; line-height: 20px; }
-.confirm-dialog__actions { display: flex; justify-content: flex-end; gap: 10px; }
+.confirm-dialog__actions { display: flex; justify-content: space-between; gap: 10px; }
 .confirm-dialog__actions .btn { min-width: 108px; height: 40px; border-radius: 8px; }
 .confirm-dialog__actions .btn--danger { background: #fff1f0; border-color: #ffd1cc; color: #c62828; }
 .confirm-dialog__actions .btn--danger:hover:not(:disabled) { background: #ffe3e0; }
@@ -209,7 +197,7 @@
   transition: box-shadow 0.25s var(--ease), transform 0.25s var(--ease);
 }
 .acard:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1); }
-.acard__top { display: flex; align-items: center; gap: 14px; }
+.acard__top { display: flex; align-items: center; gap: 8px; }
 .acard__badge {
   padding: 1px 6px;
   border-radius: 2px;
@@ -218,8 +206,25 @@
   font-weight: 700;
   color: #000;
 }
-.acard__type { font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.acard__type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; text-transform: uppercase; }
 .acard__date { margin-left: auto; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.acard__visibility {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #59645d;
+  cursor: pointer;
+}
+.acard__visibility--visible { color: #087a37; }
+.acard__visibility:hover:not(:disabled) { background: #e8f5ec; }
+.acard__visibility:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.acard__visibility:disabled { opacity: 0.55; cursor: default; }
 .acard__title {
   margin: 6px 0 0;
   font-size: 20px;
@@ -242,7 +247,6 @@
   overflow: hidden;
 }
 .acard__actions { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.acard__actions--published { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .acard__actions .btn { width: 100%; min-width: 0; padding: 0 8px; }
 
 .pager { display: flex; justify-content: center; gap: 16px; margin-top: 24px; }
@@ -552,6 +556,10 @@
 }
 
 .published-preview { padding: 16px; border-radius: 12px; background: var(--bg); overflow: hidden; }
+.admin .published-preview { border: 1px solid var(--a-border); border-radius: 4px; }
+@media (max-width: 767px) {
+  .admin .published-preview { border-radius: 14px; }
+}
 .published-preview__page { margin-inline: auto; color: #191c1b; }
 .published-preview__page .category-event-body { min-height: 184px; }
 .published-preview__page--phone .category-event-body { min-height: 155px; }
@@ -568,7 +576,6 @@
   background: var(--bg);
   color: #191c1b;
 }
-.desktop-preview--event { width: min(390px, calc(100% - 32px)); }
 .desktop-preview::backdrop { background: #101a15a6; }
 .desktop-preview__header {
   position: sticky; top: 0; z-index: 1;

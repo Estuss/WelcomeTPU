@@ -31,14 +31,29 @@ function SortIcon() {
   )
 }
 
-function unpublishBody(card) {
+function VisibilityIcon({ visible }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {visible ? (
+        <>
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+          <circle cx="12" cy="12" r="3" />
+        </>
+      ) : (
+        <path d="M10.6 5.1A11 11 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.8M6.5 6.5A18 18 0 0 0 2 12s3.5 7 10 7a11 11 0 0 0 5.5-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" />
+      )}
+    </svg>
+  )
+}
+
+function publicationBody(card, publishedAt) {
   const body = {
     type: card.type,
     school_id: card.school_id,
     title: card.title,
     content: card.content,
     content_format: card.content_format,
-    published_at: null,
+    published_at: publishedAt,
     image_ids: (card.images ?? []).map((image) => image.id),
     sources: (card.sources ?? []).map(({ title, url }) => ({ title, url })),
   }
@@ -88,9 +103,8 @@ function AdminCardsPage() {
   const [sort, setSort] = useState(SORTS[0].value)
   const [cardToDelete, setCardToDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
-  const [cardToUnpublish, setCardToUnpublish] = useState(null)
-  const [unpublishing, setUnpublishing] = useState(false)
-  const [unpublishError, setUnpublishError] = useState('')
+  const [changingVisibilityId, setChangingVisibilityId] = useState(null)
+  const [visibilityError, setVisibilityError] = useState('')
 
   // школы нужны для бейджей и фильтра
   useEffect(() => {
@@ -148,18 +162,19 @@ function AdminCardsPage() {
     }
   }
 
-  const onUnpublish = async () => {
-    if (!cardToUnpublish) return
-    setUnpublishing(true)
-    setUnpublishError('')
+  const toggleVisibility = async (card) => {
+    if (changingVisibilityId !== null) return
+    const publishedAt = card.published_at ? null : new Date().toISOString()
+    setChangingVisibilityId(card.id)
+    setVisibilityError('')
     try {
-      await updateCard(cardToUnpublish.id, unpublishBody(cardToUnpublish))
-      setCardToUnpublish(null)
+      await updateCard(card.id, publicationBody(card, publishedAt))
       reload()
     } catch (e) {
-      setUnpublishError(`Не удалось скрыть карточку: ${e.message}`)
+      const action = publishedAt ? 'опубликовать' : 'скрыть'
+      setVisibilityError(`Не удалось ${action} карточку «${card.title}»: ${e.message}`)
     } finally {
-      setUnpublishing(false)
+      setChangingVisibilityId(null)
     }
   }
 
@@ -226,6 +241,7 @@ function AdminCardsPage() {
         </div>
       </div>
 
+      {visibilityError && <p className="notice notice--error" role="alert">{visibilityError}</p>}
       {status === 'loading' && !data && <div className="admin-state">Загружаем карточки…</div>}
       {status === 'error' && (
         <div className="admin-state">
@@ -239,19 +255,30 @@ function AdminCardsPage() {
         <div className={`cards-grid${status === 'loading' ? ' cards-grid--loading' : ''}`}>
           {cards.map((card) => {
             const badge = badgeFor(card)
+            const visible = Boolean(card.published_at)
+            const visibilityLabel = visible ? 'Скрыть карточку' : 'Опубликовать карточку'
             return (
               <article className="acard" key={card.id}>
                 <div className="acard__top">
                   <span className="acard__badge" style={{ background: badge.color }}>{badge.text}</span>
                   <span className="acard__type">{typeOptions.find((item) => item.code === card.type)?.label || TYPE_NAMES[card.type] || card.type}</span>
                   <span className="acard__date">{shortDate(card.published_at || card.created_at)}</span>
+                  <button
+                    type="button"
+                    className={`acard__visibility${visible ? ' acard__visibility--visible' : ''}`}
+                    aria-label={`${visibilityLabel} «${card.title}»`}
+                    title={visibilityLabel}
+                    disabled={changingVisibilityId !== null || status === 'loading'}
+                    onClick={() => toggleVisibility(card)}
+                  >
+                    <VisibilityIcon visible={visible} />
+                  </button>
                 </div>
                 <h2 className="acard__title">{card.title}</h2>
                 <p className="acard__text">{card.content}</p>
-                <div className={`acard__actions${card.published_at ? ' acard__actions--published' : ''}`}>
+                <div className="acard__actions">
                   <Link to={`/admin/cards/${card.id}`} state={{ card }} className="btn btn--outline">Редактировать</Link>
-                  {card.published_at && <button className="btn btn--outline" onClick={() => { setUnpublishError(''); setCardToUnpublish(card) }}>Скрыть</button>}
-                  <button className="btn btn--danger" onClick={() => setCardToDelete(card)}>Удалить</button>
+                  <button className="btn btn--danger" disabled={changingVisibilityId === card.id} onClick={() => setCardToDelete(card)}>Удалить</button>
                 </div>
               </article>
             )
@@ -267,16 +294,6 @@ function AdminCardsPage() {
         loading={deleting}
         onCancel={() => setCardToDelete(null)}
         onConfirm={onDelete}
-      />
-      <ConfirmDialog
-        open={Boolean(cardToUnpublish)}
-        title="Скрыть карточку с сайта?"
-        message={cardToUnpublish ? `«${cardToUnpublish.title}» перестанет отображаться посетителям. Карточка останется в админке, и её можно будет опубликовать снова.` : ''}
-        confirmLabel="Скрыть карточку"
-        loading={unpublishing}
-        error={unpublishError}
-        onCancel={() => { setCardToUnpublish(null); setUnpublishError('') }}
-        onConfirm={onUnpublish}
       />
     </div>
   )

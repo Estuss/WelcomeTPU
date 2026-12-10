@@ -17,7 +17,6 @@ function ConfirmDialog({ open, title, message, confirmLabel = 'Удалить', 
       if (event.target === event.currentTarget && !loading) onCancel()
     }}>
       <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-message">
-        <div className="confirm-dialog__icon" aria-hidden="true">!</div>
         <h2 className="confirm-dialog__title" id="confirm-dialog-title">{title}</h2>
         <p className="confirm-dialog__message" id="confirm-dialog-message">{message}</p>
         {error && <p className="confirm-dialog__error" role="alert">{error}</p>}

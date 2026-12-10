@@ -43,7 +43,7 @@ function EventCard({ event }) {
   const [day, month] = dateParts(event)
   return <>
     <article className="category-event">
-        <div className="category-event-date"><strong>{day}</strong><span>{month}</span><b>{event.startTime ? event.startTime.slice(0, 5) : 'Весь день'}</b></div>
+        <div className="category-event-date"><strong>{day}</strong><span>{month}</span><b>{event.time || 'Весь день'}</b></div>
         {event.imageUrl && <img className="category-event-img" src={event.imageUrl} alt=""/>}
         <div className="category-event-body"><h3>{event.title}</h3>{event.place && <p><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>{event.place}</p>}<button className="category-link" type="button" onClick={() => setOpen(true)}>О мероприятии <ArrowRight size={15}/></button></div>
       </article>

@@ -23,7 +23,7 @@ export default function DesktopPreview({ card, files, disabled, onOpen }) {
   return <>
     <button type="button" aria-haspopup="dialog" disabled={disabled} onClick={show}>Десктоп</button>
     {createPortal(
-      <dialog ref={dialog} className={'desktop-preview' + (card.type === 'EVENT' ? ' desktop-preview--event' : '')}
+      <dialog ref={dialog} className="desktop-preview"
         aria-label="Предпросмотр на десктопе" onClick={closeOnBackdrop} onClose={event => { if (event.target === event.currentTarget) setOpen(false) }}>
         <header className="desktop-preview__header">
           <span>Предпросмотр на десктопе</span>
