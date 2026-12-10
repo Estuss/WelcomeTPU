@@ -21,6 +21,8 @@ function toCard(dto) {
     sourceUrl: dto.sources?.[0]?.url || null,
   }
 
+  if (dto.type === 'CUSTOM') card.customPayload = dto.custom_details?.payload
+
   if (dto.type === 'EVENT' && (dto.event_details || dto.eventDetails)) {
     const e = dto.event_details || dto.eventDetails
     card.startDate = e.start_date ?? e.startDate

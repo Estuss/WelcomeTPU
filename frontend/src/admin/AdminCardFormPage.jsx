@@ -1,9 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { createCard, deleteCard, getCard, getCardTypes, updateCard, uploadCardImage } from '../api/admin'
 import { getSchools } from '../api/schools'
+
+import { emptyPayload, readDocument } from '../custom/model'
+import { saveCustom } from '../custom/saveCustom'
 import CalendarDatePicker from './CalendarDatePicker'
 import { TYPE_NAMES } from './format'
+
+const CustomEditor = lazy(() => import('../custom/CustomEditor'))
 
 const MAX_IMAGE_MB = 10
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] // что принимает бэкенд
@@ -26,13 +31,7 @@ const EMPTY = {
   mediaUrl: '',
   qrTargetUrl: '',
   qrCaption: '',
-  customPayload: JSON.stringify({
-    blocks: [{
-      type: 'hero',
-      style: { bg: '#0033a0', textColor: '#ffffff' },
-      content: { heading: 'Заголовок', body: 'Текст карточки' },
-    }],
-  }, null, 2),
+  customPayload: emptyPayload,
 }
 
 // "10:00 - 14:00" -> { start: "10:00", end: "14:00" }
@@ -204,6 +203,9 @@ function AdminCardFormPage() {
   const [filePreview, setFilePreview] = useState('')
   const [errors, setErrors] = useState({})
   const [serverError, setServerError] = useState('')
+  const [customFiles] = useState(() => new Map())
+  const saveSession = useRef({ id, uploads: new Map() })
+  useEffect(() => () => { for (const url of customFiles.keys()) URL.revokeObjectURL(url) }, [customFiles])
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -287,11 +289,9 @@ function AdminCardFormPage() {
     if (form.type === 'MEDIA' && !form.mediaUrl.trim() && !file && !existingImage) er.mediaUrl = 'Добавьте ссылку на медиа или загрузите изображение'
     if (form.type === 'QR' && !/^https?:\/\/\S+$/i.test(form.qrTargetUrl.trim())) er.qrTargetUrl = 'Укажите ссылку, начинающуюся с http:// или https://'
     if (form.type === 'CUSTOM') {
-      try {
-        JSON.parse(form.customPayload)
-      } catch {
-        er.customPayload = 'Введите корректный JSON'
-      }
+      const doc = readDocument(form.customPayload, customFiles)
+      if (!doc) er.customPayload = 'Проверьте формат документа и адреса ссылок'
+      else if (!doc.content.some(node => node.type === 'image' || node.content?.length)) er.customPayload = 'Добавьте текст или изображение'
     }
     if (form.source.trim() && !/^https?:\/\/\S+$/i.test(form.source.trim())) er.source = 'Ссылка должна начинаться с http:// или https://'
     setErrors(er)
@@ -383,6 +383,11 @@ function AdminCardFormPage() {
     let saved = null
     let imageUploaded = false
     try {
+      if (form.type === 'CUSTOM') {
+        await saveCustom(buildBody(), saveSession.current, customFiles, card?.images ?? [])
+        navigate('/admin')
+        return
+      }
       saved = isNew ? await createCard(buildBody()) : await updateCard(id, buildBody())
       if (file) {
         const uploaded = await uploadCardImage(saved.id, file)
@@ -460,7 +465,7 @@ function AdminCardFormPage() {
               <select value={form.type} onChange={set('type')} className={form.type ? '' : 'is-empty'}>
                 <option value="">{isMobile ? 'Выберите тип...' : 'Выберите тип карточки'}</option>
                 {availableTypes.map(({ code, label }) => (
-                  <option key={code} value={code}>{label}</option>
+                  <option key={code} value={code}>{code === 'CUSTOM' ? 'Свободная карточка' : label}</option>
                 ))}
               </select>
               <ChevronDown />
@@ -477,7 +482,7 @@ function AdminCardFormPage() {
             </Field>
           )}
 
-          <Media className="media--inline" previewUrl={previewUrl} hasImage={hasImage} onPick={pickFile} error={errors.file} />
+          {form.type !== 'CUSTOM' && <Media className="media--inline" previewUrl={previewUrl} hasImage={hasImage} onPick={pickFile} error={errors.file} />}
 
           {form.type === 'STATISTIC' && (
             <>
@@ -535,9 +540,11 @@ function AdminCardFormPage() {
           )}
 
           {form.type === 'CUSTOM' && (
-            <Field label="Данные карточки (JSON)" required error={errors.customPayload}>
-              <textarea rows={8} spellCheck="false" placeholder={'{"blocks": [...]}'} value={form.customPayload} onChange={set('customPayload')} />
-            </Field>
+            <>
+              <Suspense fallback={<p>Загрузка редактора…</p>}><CustomEditor payload={form.customPayload} files={customFiles} title={form.title} disabled={saving}
+                onChange={customPayload => setForm(f => ({ ...f, customPayload }))} /></Suspense>
+              {errors.customPayload && <p role="alert">{errors.customPayload}</p>}
+            </>
           )}
 
           <Field label={form.type === 'EVENT' ? 'Ссылка на регистрацию / подробности' : 'Источник'} error={errors.source}>
@@ -562,7 +569,7 @@ function AdminCardFormPage() {
         </fieldset>
 
         <div className="form__side">
-          <Media className="media--side" previewUrl={previewUrl} hasImage={hasImage} onPick={pickFile} error={errors.file} />
+          {form.type !== 'CUSTOM' && <Media className="media--side" previewUrl={previewUrl} hasImage={hasImage} onPick={pickFile} error={errors.file} />}
 
           <section className="panel publish">
             <h2 className="panel__title">Публикация</h2>

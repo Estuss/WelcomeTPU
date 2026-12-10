@@ -1,3 +1,4 @@
+import CustomDocument from '../custom/CustomDocument'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ArrowUpRight } from '../components/Icons'
@@ -8,7 +9,7 @@ import './category.css'
 
 const university = 'Томский политехнический университет'
 const description = 'Томский политехнический университет открылся в 1896 году как Томский технологический институт. Это первый технический вуз в азиатской части Российской империи, где готовили инженеров для всей Сибири.'
-const labels = { FACT: 'Факт', STATISTIC: 'Статистика', PERSON: 'Персона', MEDIA: 'Медиа', QR: 'QR-код', HISTORY: 'История' }
+const labels = { CUSTOM: 'Свободная карточка', FACT: 'Факт', STATISTIC: 'Статистика', PERSON: 'Персона', MEDIA: 'Медиа', QR: 'QR-код', HISTORY: 'История' }
 const historyUrl = 'https://tpu.ru/university/history/'
 
 function External({ href, children, className = '' }) {
@@ -84,12 +85,12 @@ function Facts({ cards, isSchool, status }) {
         if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) next(); else prev() }
       }}>
         <div className="category-fact-desktop-arrow"><Arrow back onClick={prev} disabled={active === 0}/></div>
-        <article className="category-fact" key={card.id}>
-          <div className="category-fact-body"><div className="category-kicker">{labels[card.type] || card.type}</div><h3>{card.title}</h3>{card.text && <p>{card.text}</p>}{card.sourceUrl && <External href={card.sourceUrl}>Источник</External>}</div>
-          <div className="category-fact-visual">
+        <article className={card.type === 'CUSTOM' ? 'category-fact category-custom' : 'category-fact'} key={card.id}>
+          <div className="category-fact-body"><div className="category-kicker">{labels[card.type] || card.type}</div><h3>{card.title}</h3>{card.type === 'CUSTOM' ? <CustomDocument payload={card.customPayload} /> : card.text && <p>{card.text}</p>}{card.sourceUrl && <External href={card.sourceUrl}>Источник</External>}</div>
+          {card.type !== 'CUSTOM' && <div className="category-fact-visual">
             <div className="category-fact-art">{card.imageUrl ? <img src={card.imageUrl} alt="" /> : <div className="category-cube" aria-hidden="true"><svg viewBox="0 0 120 130"><path fill="#25ad42" d="M60 4 116 36 60 68 4 36Z"/><path fill="#07803b" d="M4 36 60 68 60 126 4 94Z"/><path fill="#196b2d" d="M60 68 116 36 116 94 60 126Z"/></svg></div>}</div>
             {card.value != null && <div className="category-stat"><strong>{card.value}</strong>{card.label && <span>{card.label}</span>}</div>}
-          </div>
+          </div>}
         </article>
         <div className="category-fact-desktop-arrow"><Arrow onClick={next} disabled={active >= cards.length - 1}/></div>
       </div>
