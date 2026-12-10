@@ -4,6 +4,7 @@ import { createCard, deleteCard, getCard, getCardTypes, updateCard, uploadCardIm
 import { getSchools } from '../api/schools'
 import CalendarDatePicker from './CalendarDatePicker'
 import { TYPE_NAMES } from './format'
+import ConfirmDialog from './ConfirmDialog'
 
 const MAX_IMAGE_MB = 10
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] // что принимает бэкенд
@@ -15,6 +16,7 @@ const EMPTY = {
   content: '',
   source: '',
   date: '',
+  endDate: '',
   time: '',
   place: '',
   value: '',
@@ -25,7 +27,6 @@ const EMPTY = {
   mediaType: 'PHOTO',
   mediaUrl: '',
   qrTargetUrl: '',
-  qrCaption: '',
   customPayload: JSON.stringify({
     blocks: [{
       type: 'hero',
@@ -56,6 +57,7 @@ function toForm(card) {
   if (card.event_details) {
     const e = card.event_details
     f.date = e.start_date || ''
+    f.endDate = e.end_date || ''
     f.time = [e.start_time, e.end_time].filter(Boolean).map((t) => t.slice(0, 5)).join(' - ')
     f.place = e.location || ''
     f.source = e.details_url || f.source
@@ -76,7 +78,6 @@ function toForm(card) {
   }
   if (card.qr_details) {
     f.qrTargetUrl = card.qr_details.target_url || ''
-    f.qrCaption = card.qr_details.caption || ''
   }
   if (card.custom_details?.payload) f.customPayload = card.custom_details.payload
   return f
@@ -205,12 +206,13 @@ function AdminCardFormPage() {
   const [errors, setErrors] = useState({})
   const [serverError, setServerError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
 
   useEffect(() => {
     getSchools().then(setSchools).catch(() => {})
     getCardTypes().then((items) => {
       if (Array.isArray(items)) {
-        setTypeOptions(items.map(({ code, label }) => ({ code, label: label || TYPE_NAMES[code] || code })))
+        setTypeOptions(items.map(({ code, label }) => ({ code, label: TYPE_NAMES[code] || label || code })))
       }
     }).catch(() => {})
   }, [])
@@ -277,6 +279,7 @@ function AdminCardFormPage() {
     if (form.type !== 'CUSTOM' && !form.content.trim()) er.content = 'Введите текст карточки'
     if (form.type === 'EVENT') {
       if (!form.date) er.date = 'Укажите дату'
+      if (form.endDate && form.date && form.endDate < form.date) er.endDate = 'Дата окончания должна быть не раньше даты начала'
       if (form.time.trim() && !parseTime(form.time)) er.time = 'Формат: 10:00 - 14:00'
     }
     if (form.type === 'STATISTIC') {
@@ -319,7 +322,7 @@ function AdminCardFormPage() {
       const t = form.time.trim() ? parseTime(form.time) : null
       const details = {
         start_date: form.date,
-        end_date: card?.event_details?.end_date ?? null,
+        end_date: form.endDate || null,
         start_time: t?.start ?? null,
         end_time: t?.end ?? null,
         location: form.place.trim() || null,
@@ -327,6 +330,8 @@ function AdminCardFormPage() {
       }
       body.event_details = details
       body.eventDetails = details // бэкенд пока читает это поле без snake_case
+      body.sources = card?.sources?.map((s) => ({ title: s.title, url: s.url })) ?? []
+    } else if (form.type === 'QR') {
       body.sources = card?.sources?.map((s) => ({ title: s.title, url: s.url })) ?? []
     } else {
       if (source) body.sources = [{ title: card?.sources?.[0]?.title ?? null, url: source }, ...extraSources]
@@ -364,8 +369,8 @@ function AdminCardFormPage() {
     if (form.type === 'QR') {
       body.qr_details = {
         target_url: form.qrTargetUrl.trim(),
-        caption: form.qrCaption.trim() || null,
-        source: source || null,
+        caption: card?.qr_details?.caption ?? null,
+        source: card?.qr_details?.source ?? null,
       }
     }
     if (form.type === 'CUSTOM') {
@@ -412,7 +417,7 @@ function AdminCardFormPage() {
   }
 
   const onDelete = async () => {
-    if (!window.confirm(`Удалить карточку «${card.title}»?`)) return
+    if (!card) return
     setSaving(true)
     try {
       await deleteCard(id)
@@ -524,14 +529,9 @@ function AdminCardFormPage() {
           )}
 
           {form.type === 'QR' && (
-            <>
-              <Field label="Целевая ссылка QR-кода" required error={errors.qrTargetUrl}>
-                <input type="url" placeholder="https://..." value={form.qrTargetUrl} onChange={set('qrTargetUrl')} />
-              </Field>
-              <Field label="Подпись QR-кода">
-                <input type="text" maxLength={255} value={form.qrCaption} onChange={set('qrCaption')} />
-              </Field>
-            </>
+            <Field label="Целевая ссылка QR-кода" required error={errors.qrTargetUrl}>
+              <input type="url" placeholder="https://..." value={form.qrTargetUrl} onChange={set('qrTargetUrl')} />
+            </Field>
           )}
 
           {form.type === 'CUSTOM' && (
@@ -540,16 +540,26 @@ function AdminCardFormPage() {
             </Field>
           )}
 
-          <Field label={form.type === 'EVENT' ? 'Ссылка на регистрацию / подробности' : 'Источник'} error={errors.source}>
-            <input type="url" placeholder="Вставьте ссылку" value={form.source} onChange={set('source')} />
-          </Field>
+          {form.type !== 'QR' && (
+            <Field label={form.type === 'EVENT' ? 'Ссылка на регистрацию / подробности' : 'Источник'} error={errors.source}>
+              <input type="url" placeholder="Вставьте ссылку" value={form.source} onChange={set('source')} />
+            </Field>
+          )}
 
           {form.type === 'EVENT' && (
             <>
               <div className="field-row">
-                <Field label="Дата" required error={errors.date}>
+                <Field label="Дата начала" required error={errors.date}>
                   <CalendarDatePicker value={form.date} onChange={setDate} hasError={Boolean(errors.date)} />
                 </Field>
+                <Field label="Дата окончания" error={errors.endDate}>
+                  <CalendarDatePicker value={form.endDate} onChange={(value) => {
+                    setForm((f) => ({ ...f, endDate: value }))
+                    setErrors((er) => ({ ...er, endDate: undefined }))
+                  }} hasError={Boolean(errors.endDate)} />
+                </Field>
+              </div>
+              <div className="field-row">
                 <Field label="Время" error={errors.time}>
                   <input type="text" placeholder="00:00 - 23:59" value={form.time} onChange={set('time')} />
                 </Field>
@@ -576,13 +586,21 @@ function AdminCardFormPage() {
               ) : (
                 <>
                   <Link to="/admin" className="btn btn--outline btn--block">Отменить</Link>
-                  <button type="button" className="btn btn--danger btn--block" onClick={onDelete} disabled={saving}>Удалить</button>
+                  <button type="button" className="btn btn--danger btn--block" onClick={() => setDeleteConfirmOpen(true)} disabled={saving}>Удалить</button>
                 </>
               )}
             </div>
           </section>
         </div>
       </form>
+      <ConfirmDialog
+        open={deleteConfirmOpen}
+        title="Подтвердите удаление карточки"
+        message={`Карточка «${card?.title ?? ''}» будет удалена без возможности восстановления.`}
+        loading={saving}
+        onCancel={() => setDeleteConfirmOpen(false)}
+        onConfirm={onDelete}
+      />
     </div>
   )
 }

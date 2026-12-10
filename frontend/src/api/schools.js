@@ -51,11 +51,7 @@ function toSchool(dto) {
 // GET /api/v1/schools — список школ для главной
 export async function getSchools() {
   const page = await apiGet('/schools', { size: 100, sort: 'name,asc' })
-  const order = (name) => {
-    const i = KNOWN.findIndex(([word]) => name.includes(word))
-    return i === -1 ? KNOWN.length : i
-  }
-  return page.content.map(toSchool).sort((a, b) => order(a.name) - order(b.name))
+  return page.content.map(toSchool)
 }
 
 // GET /api/v1/schools/{id}

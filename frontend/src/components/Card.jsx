@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import Placeholder from './Placeholder'
 import { ArrowUpRight } from './Icons'
 
 const LABELS = {
@@ -42,9 +41,7 @@ function Card({ card }) {
   if (card.type === 'EVENT') {
     return (
       <div className="card card--event">
-        <div className="card__mobile-img">
-          {card.imageUrl ? <img src={card.imageUrl} alt="" /> : <Placeholder />}
-        </div>
+        {card.imageUrl && <div className="card__mobile-img"><img src={card.imageUrl} alt="" /></div>}
         <div className="card__body">
           <div className="card__label">{label}</div>
           <h2 className="card__title">{card.title}</h2>
@@ -57,9 +54,7 @@ function Card({ card }) {
                 {card.place && <li>{card.place}</li>}
               </ul>
             </div>
-            <div className="event__img">
-              {card.imageUrl ? <img src={card.imageUrl} alt="" /> : <Placeholder />}
-            </div>
+            {card.imageUrl && <div className="event__img"><img src={card.imageUrl} alt="" /></div>}
           </div>
           {card.linkUrl && <ExtLink href={card.linkUrl}>Подробнее</ExtLink>}
         </div>
@@ -70,18 +65,14 @@ function Card({ card }) {
   // FACT и HISTORY: текст слева, картинка справа (на телефоне сверху)
   return (
     <div className="card card--media">
-      <div className="card__mobile-img">
-        {card.imageUrl ? <img src={card.imageUrl} alt="" /> : <Placeholder />}
-      </div>
+      {card.imageUrl && <div className="card__mobile-img"><img src={card.imageUrl} alt="" /></div>}
       <div className="card__body">
         <div className="card__label">{label}</div>
         <h2 className="card__title">{card.title}</h2>
         <p className="card__text">{card.text}</p>
         {card.sourceUrl && <ExtLink href={card.sourceUrl}>Источник</ExtLink>}
       </div>
-      <div className="card__side">
-        {card.imageUrl ? <img src={card.imageUrl} alt="" /> : <Placeholder />}
-      </div>
+      {card.imageUrl && <div className="card__side"><img src={card.imageUrl} alt="" /></div>}
     </div>
   )
 }

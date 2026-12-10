@@ -8,7 +8,7 @@ import './category.css'
 
 const university = 'Томский политехнический университет'
 const description = 'Томский политехнический университет открылся в 1896 году как Томский технологический институт. Это первый технический вуз в азиатской части Российской империи, где готовили инженеров для всей Сибири.'
-const labels = { FACT: 'Факт', STATISTIC: 'Статистика', PERSON: 'Персона', MEDIA: 'Медиа', QR: 'QR-код', HISTORY: 'История' }
+const labels = { FACT: 'Факт', STORY: 'История', STATISTIC: 'Статистика', PERSON: 'Персона', MEDIA: 'Медиа', QR: 'QR-код', HISTORY: 'История' }
 const historyUrl = 'https://tpu.ru/university/history/'
 
 function External({ href, children, className = '' }) {

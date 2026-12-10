@@ -1,9 +1,10 @@
 import { useMemo, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Pagination from './Pagination'
-import { deleteCard, getAdminCards, getCardTypes } from '../api/admin'
+import { deleteCard, getAdminCards, getCardTypes, updateCard } from '../api/admin'
 import { getSchools } from '../api/schools'
 import { TYPE_NAMES, shortDate } from './format'
+import ConfirmDialog from './ConfirmDialog'
 
 function ChevronDown() {
   return (
@@ -30,6 +31,42 @@ function SortIcon() {
   )
 }
 
+function unpublishBody(card) {
+  const body = {
+    type: card.type,
+    school_id: card.school_id,
+    title: card.title,
+    content: card.content,
+    content_format: card.content_format,
+    published_at: null,
+    image_ids: (card.images ?? []).map((image) => image.id),
+    sources: (card.sources ?? []).map(({ title, url }) => ({ title, url })),
+  }
+  if (card.event_details) body.event_details = card.event_details
+  if (card.statistic_details) body.statistic_details = card.statistic_details
+  if (card.person_details) {
+    body.person_details = {
+      full_name: card.person_details.full_name,
+      photo_asset_id: card.person_details.photo?.id ?? null,
+      bio: card.person_details.bio,
+      achievements: card.person_details.achievements,
+    }
+  }
+  if (card.media_details) {
+    body.media_details = {
+      media_type: card.media_details.media_type,
+      asset_id: card.media_details.asset?.id ?? null,
+      external_url: card.media_details.external_url,
+      caption: card.media_details.caption,
+      description: card.media_details.description,
+      source: card.media_details.source,
+    }
+  }
+  if (card.qr_details) body.qr_details = card.qr_details
+  if (card.custom_details) body.custom_details = card.custom_details
+  return body
+}
+
 const SORTS = [
   { value: 'created_at,desc', label: 'Дата добавления: позже' },
   { value: 'created_at,asc', label: 'Дата добавления: раньше' },
@@ -49,12 +86,17 @@ function AdminCardsPage() {
   const [schoolId, setSchoolId] = useState('')
   const [published, setPublished] = useState('') // '' | 'true' | 'false'
   const [sort, setSort] = useState(SORTS[0].value)
+  const [cardToDelete, setCardToDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [cardToUnpublish, setCardToUnpublish] = useState(null)
+  const [unpublishing, setUnpublishing] = useState(false)
+  const [unpublishError, setUnpublishError] = useState('')
 
   // школы нужны для бейджей и фильтра
   useEffect(() => {
     getSchools().then(setSchools).catch(() => {})
     getCardTypes().then((items) => {
-      if (Array.isArray(items)) setTypeOptions(items.map(({ code, label }) => ({ code, label: label || TYPE_NAMES[code] || code })))
+      if (Array.isArray(items)) setTypeOptions(items.map(({ code, label }) => ({ code, label: TYPE_NAMES[code] || label || code })))
     }).catch(() => {})
   }, [])
 
@@ -90,15 +132,34 @@ function AdminCardsPage() {
     return () => { active = false }
   }, [request, revision])
 
-  const onDelete = async (card) => {
-    if (!window.confirm(`Удалить карточку «${card.title}»?`)) return
+  const onDelete = async () => {
+    if (!cardToDelete) return
+    setDeleting(true)
     try {
-      await deleteCard(card.id)
+      await deleteCard(cardToDelete.id)
+      setCardToDelete(null)
       // если удалили последнюю на странице, возвращаемся назад
       if (data.content.length === 1 && page > 0) setPage(page - 1)
       else reload()
     } catch (e) {
       window.alert(`Не удалось удалить: ${e.message}`)
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const onUnpublish = async () => {
+    if (!cardToUnpublish) return
+    setUnpublishing(true)
+    setUnpublishError('')
+    try {
+      await updateCard(cardToUnpublish.id, unpublishBody(cardToUnpublish))
+      setCardToUnpublish(null)
+      reload()
+    } catch (e) {
+      setUnpublishError(`Не удалось скрыть карточку: ${e.message}`)
+    } finally {
+      setUnpublishing(false)
     }
   }
 
@@ -187,9 +248,10 @@ function AdminCardsPage() {
                 </div>
                 <h2 className="acard__title">{card.title}</h2>
                 <p className="acard__text">{card.content}</p>
-                <div className="acard__actions">
+                <div className={`acard__actions${card.published_at ? ' acard__actions--published' : ''}`}>
                   <Link to={`/admin/cards/${card.id}`} state={{ card }} className="btn btn--outline">Редактировать</Link>
-                  <button className="btn btn--danger" onClick={() => onDelete(card)}>Удалить</button>
+                  {card.published_at && <button className="btn btn--outline" onClick={() => { setUnpublishError(''); setCardToUnpublish(card) }}>Скрыть</button>}
+                  <button className="btn btn--danger" onClick={() => setCardToDelete(card)}>Удалить</button>
                 </div>
               </article>
             )
@@ -198,6 +260,24 @@ function AdminCardsPage() {
       )}
 
       <Pagination page={page} totalPages={data?.totalPages ?? 0} onChange={setPage} />
+      <ConfirmDialog
+        open={Boolean(cardToDelete)}
+        title="Подтвердите удаление карточки"
+        message={cardToDelete ? `Карточка «${cardToDelete.title}» будет удалена без возможности восстановления.` : ''}
+        loading={deleting}
+        onCancel={() => setCardToDelete(null)}
+        onConfirm={onDelete}
+      />
+      <ConfirmDialog
+        open={Boolean(cardToUnpublish)}
+        title="Скрыть карточку с сайта?"
+        message={cardToUnpublish ? `«${cardToUnpublish.title}» перестанет отображаться посетителям. Карточка останется в админке, и её можно будет опубликовать снова.` : ''}
+        confirmLabel="Скрыть карточку"
+        loading={unpublishing}
+        error={unpublishError}
+        onCancel={() => { setCardToUnpublish(null); setUnpublishError('') }}
+        onConfirm={onUnpublish}
+      />
     </div>
   )
 }
