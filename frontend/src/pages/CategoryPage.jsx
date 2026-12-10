@@ -1,6 +1,7 @@
+import PublishedCard, { External } from '../components/PublishedCard'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, ArrowUpRight } from '../components/Icons'
+import { ArrowLeft, ArrowRight } from '../components/Icons'
 import { getCategoryCards, upcomingEvents } from '../api/cards'
 import { getSchool } from '../api/schools'
 import photo from '../assets/photo.jpg'
@@ -8,12 +9,8 @@ import './category.css'
 
 const university = 'Томский политехнический университет'
 const description = 'Томский политехнический университет открылся в 1896 году как Томский технологический институт. Это первый технический вуз в азиатской части Российской империи, где готовили инженеров для всей Сибири.'
-const labels = { FACT: 'Факт', STORY: 'История', STATISTIC: 'Статистика', PERSON: 'Персона', MEDIA: 'Медиа', QR: 'QR-код', HISTORY: 'История' }
+const labels = { CUSTOM: 'Свободная карточка', FACT: 'Факт', STORY: 'История', STATISTIC: 'Статистика', PERSON: 'Персона', MEDIA: 'Медиа', QR: 'QR-код', HISTORY: 'История' }
 const historyUrl = 'https://tpu.ru/university/history/'
-
-function External({ href, children, className = '' }) {
-  return <a className={`category-link ${className}`} href={href} target="_blank" rel="noreferrer">{children} <ArrowUpRight /></a>
-}
 
 function Arrow({ back, onClick, disabled }) {
   return <button type="button" className="category-arrow" aria-label={back ? 'Назад' : 'Вперёд'} onClick={onClick} disabled={disabled}>{back ? <ArrowLeft size={17} /> : <ArrowRight size={17} />}</button>
@@ -84,13 +81,7 @@ function Facts({ cards, isSchool, status }) {
         if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) next(); else prev() }
       }}>
         <div className="category-fact-desktop-arrow"><Arrow back onClick={prev} disabled={active === 0}/></div>
-        <article className="category-fact" key={card.id}>
-          <div className="category-fact-body"><div className="category-kicker">{labels[card.type] || card.type}</div><h3>{card.title}</h3>{card.text && <p>{card.text}</p>}{card.sourceUrl && <External href={card.sourceUrl}>Источник</External>}</div>
-          <div className="category-fact-visual">
-            <div className="category-fact-art">{card.imageUrl ? <img src={card.imageUrl} alt="" /> : <div className="category-cube" aria-hidden="true"><svg viewBox="0 0 120 130"><path fill="#25ad42" d="M60 4 116 36 60 68 4 36Z"/><path fill="#07803b" d="M4 36 60 68 60 126 4 94Z"/><path fill="#196b2d" d="M60 68 116 36 116 94 60 126Z"/></svg></div>}</div>
-            {card.value != null && <div className="category-stat"><strong>{card.value}</strong>{card.label && <span>{card.label}</span>}</div>}
-          </div>
-        </article>
+        <PublishedCard key={card.id} card={card} />
         <div className="category-fact-desktop-arrow"><Arrow onClick={next} disabled={active >= cards.length - 1}/></div>
       </div>
       <div className="category-fact-mobile-controls"><span className="category-count">{count}</span><div><Arrow back onClick={prev} disabled={active === 0}/><Arrow onClick={next} disabled={active >= cards.length - 1}/></div></div>
@@ -98,38 +89,7 @@ function Facts({ cards, isSchool, status }) {
   </section>
 }
 
-const monthFmt = new Intl.DateTimeFormat('ru-RU', { month: 'long', timeZone: 'UTC' })
-function dateParts(card) {
-  const start = new Date(`${card.startDate}T00:00:00Z`)
-  const end = card.endDate ? new Date(`${card.endDate}T00:00:00Z`) : null
-  const month = monthFmt.format(start)
-  // Russian genitive month from a complete date.
-  const genitive = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })
-  if (end && card.endDate !== card.startDate) {
-    if (end.getUTCMonth() === start.getUTCMonth() && end.getUTCFullYear() === start.getUTCFullYear()) return [`${start.getUTCDate()}–${end.getUTCDate()}`, genitive.format(start).split(' ').slice(1).join(' ')]
-    return [genitive.format(start), `– ${genitive.format(end)}`]
-  }
-  return [String(start.getUTCDate()), genitive.format(start).split(' ').slice(1).join(' ') || month]
-}
-function EventPopup({ event, onClose }) {
-  const dialog = useRef(null)
-  useEffect(() => {
-    const el = dialog.current
-    el.showModal()
-    return () => { if (el.open) el.close() }
-  }, [])
-  return <dialog ref={dialog} className="category-popup" onCancel={(e) => { e.preventDefault(); onClose() }} onClick={(e) => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) onClose() } }} aria-labelledby="event-title">
-    <button className="category-popup-close" type="button" onClick={onClose} aria-label="Закрыть">×</button>
-    {event.imageUrl && <img className="category-popup-img" src={event.imageUrl} alt=""/>}
-    <h2 id="event-title">{event.title}</h2>
-    {event.date && <p>{event.date}{event.time && ` · ${event.time}`}</p>}
-    {event.place && <p>{event.place}</p>}
-    {event.text && <p className="category-popup-text">{event.text}</p>}
-    <div className="category-popup-links">{event.sourceUrl && <External href={event.sourceUrl}>Источник</External>}{event.linkUrl && <External className="category-primary" href={event.linkUrl}>Перейти к мероприятию</External>}</div>
-  </dialog>
-}
 function Events({ events, isSchool, status }) {
-  const [selected, setSelected] = useState(null)
   const [position, setPosition] = useState(0)
   const rail = useRef(null)
   function scroll(direction) {
@@ -140,13 +100,8 @@ function Events({ events, isSchool, status }) {
   return <section className="category-section category-events">
     <div className="category-section-head"><h2>Ближайшие мероприятия</h2>{!isSchool && <External href="https://tpu.ru/">Календарь событий</External>}</div>
     {events.length ? <><div className="category-event-grid" ref={rail} onScroll={() => { const el = rail.current; setPosition(el.scrollLeft / Math.max(1, el.scrollWidth - el.clientWidth)) }}>
-      {events.map((event) => { const [day, month] = dateParts(event); return <article className="category-event" key={event.id}>
-        <div className="category-event-date"><strong>{day}</strong><span>{month}</span><b>{event.startTime ? event.startTime.slice(0, 5) : 'Весь день'}</b></div>
-        {event.imageUrl && <img className="category-event-img" src={event.imageUrl} alt=""/>}
-        <div className="category-event-body"><h3>{event.title}</h3>{event.place && <p><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>{event.place}</p>}<button className="category-link" type="button" onClick={() => setSelected(event)}>О мероприятии <ArrowRight size={15}/></button></div>
-      </article> })}
+      {events.map(event => <PublishedCard key={event.id} card={event} />)}
     </div>{events.length > 1 && <div className="category-event-controls"><Arrow back onClick={() => scroll(-1)} disabled={position < 0.01}/><Arrow onClick={() => scroll(1)} disabled={position > 0.99}/></div>}</> : <p className="category-empty">{status === 'loading' ? 'Загрузка мероприятий…' : status === 'error' ? 'Не удалось загрузить мероприятия' : 'Предстоящих мероприятий пока нет'}</p>}
-    {selected && <EventPopup event={selected} onClose={() => setSelected(null)}/>}
   </section>
 }
 

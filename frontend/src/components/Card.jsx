@@ -1,3 +1,4 @@
+import CustomDocument from '../custom/CustomDocument'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from './Icons'
 
@@ -10,7 +11,7 @@ const LABELS = {
   PERSON: 'Персона',
   MEDIA: 'Медиа',
   QR: 'QR-код',
-  CUSTOM: 'Кастом',
+  CUSTOM: 'Свободная карточка',
 }
 
 function ExtLink({ href, children }) {
@@ -23,6 +24,12 @@ function ExtLink({ href, children }) {
 
 function Card({ card }) {
   const label = LABELS[card.type] || card.type || ''
+
+  if (card.type === 'CUSTOM') return <article className="card card--custom">
+    <div className="card__label">{label}</div><h2 className="card__title">{card.title}</h2>
+    <CustomDocument payload={card.customPayload} />
+    {card.sourceUrl && <ExtLink href={card.sourceUrl}>Источник</ExtLink>}
+  </article>
 
   if (card.type === 'STATISTIC') {
     return (

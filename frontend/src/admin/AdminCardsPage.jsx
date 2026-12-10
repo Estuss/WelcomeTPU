@@ -42,8 +42,8 @@ function unpublishBody(card) {
     image_ids: (card.images ?? []).map((image) => image.id),
     sources: (card.sources ?? []).map(({ title, url }) => ({ title, url })),
   }
-  if (card.event_details) body.event_details = card.event_details
-  if (card.statistic_details) body.statistic_details = card.statistic_details
+  if (card.event_details) body.eventDetails = card.event_details
+  if (card.statistic_details) body.statisticDetails = card.statistic_details
   if (card.person_details) {
     body.person_details = {
       full_name: card.person_details.full_name,

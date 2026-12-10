@@ -11,7 +11,7 @@ function formatTime(t) {
 }
 
 // Превращаем карточку из API в то, что рисуют компоненты
-function toCard(dto) {
+export function toCard(dto) {
   const card = {
     id: dto.id,
     type: dto.type,
@@ -20,6 +20,8 @@ function toCard(dto) {
     imageUrl: dto.images?.[0]?.url || null,
     sourceUrl: dto.sources?.[0]?.url || null,
   }
+
+  if (dto.type === 'CUSTOM') card.customPayload = dto.custom_details?.payload
 
   if (dto.type === 'EVENT' && (dto.event_details || dto.eventDetails)) {
     const e = dto.event_details || dto.eventDetails
