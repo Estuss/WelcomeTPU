@@ -5,6 +5,7 @@ import { getSchools } from '../api/schools'
 
 import { emptyPayload, readDocument } from '../custom/model'
 import { saveCustom } from '../custom/saveCustom'
+import CardPreview from './CardPreview'
 import CalendarDatePicker from './CalendarDatePicker'
 import { TYPE_NAMES } from './format'
 
@@ -566,6 +567,7 @@ function AdminCardFormPage() {
               </Field>
             </>
           )}
+          {form.type && form.type !== 'CUSTOM' && <CardPreview form={form} image={previewUrl} />}
         </fieldset>
 
         <div className="form__side">
