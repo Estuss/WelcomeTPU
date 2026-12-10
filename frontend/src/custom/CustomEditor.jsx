@@ -1,3 +1,4 @@
+import PreviewSheet from '../admin/PreviewSheet'
 import { useRef, useState } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
@@ -105,8 +106,8 @@ export default function CustomEditor({ payload, onChange, files, title, disabled
       </div>}
       {error && <p role="alert">{error}</p>}
       <EditorContent editor={editor} className="custom-doc custom-input" />
-    </div> : <div className="custom-preview"><article className={'custom-sheet ' + (mode === 'mobile' ? 'custom-phone' : '')}>
-      <div className="category-kicker">Свободная карточка</div><h2>{title || 'Без заголовка'}</h2><CustomDocument payload={payload} files={files} />
-    </article></div>}
+    </div> : <PreviewSheet mobile={mode === 'mobile'} label="Свободная карточка" title={title}>
+      <CustomDocument payload={payload} files={files} />
+    </PreviewSheet>}
   </section>
 }

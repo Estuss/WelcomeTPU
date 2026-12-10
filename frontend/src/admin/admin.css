@@ -492,3 +492,7 @@
   .publish__row .btn { height: 48px; border-radius: 10px; font-size: 18px; }
   .publish .panel__title { display: none; }
 }
+
+.standard-preview p { white-space: pre-line; }
+.standard-preview p:empty { display: none; }
+.standard-preview__number { display: block; font-size: 2rem; color: #007847; }
