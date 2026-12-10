@@ -84,14 +84,17 @@ button { font-family: inherit; }
 .hero__photo-mobile { display: none; }
 .hero__content {
   position: relative;
+  margin-inline: auto;
   padding: 74px 40px 100px;
 }
+.hero__content, .schools { max-width: 1440px; }
 .hero__title {
   margin: 0;
   font-size: 36px;
   line-height: 46px;
   font-weight: 700;
 }
+.hero__title-accent { color: var(--green); }
 .hero__text {
   margin: 27px 0 0;
   max-width: 770px;
@@ -119,14 +122,62 @@ button { font-family: inherit; }
   font-size: 18px;
   line-height: 24px;
 }
+@media (min-width: 768px) {
+  .about {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    height: auto;
+    min-height: 48px;
+    margin-top: 30px;
+    padding: 10px 24px;
+    border-radius: 12px;
+  }
+  .about__title { font-size: 18px; line-height: 24px; }
+  .about__more { display: none; }
+}
 
 /* ---------- Главная: школы ---------- */
 .schools {
   position: relative;
   z-index: 1;
-  max-width: 1440px;
   margin: -75px auto 0;
   padding: 0 40px 60px;
+}
+.home-start { margin-bottom: 36px; }
+.home-start__title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 16px;
+  font-size: 24px;
+  text-align: center;
+}
+.home-start__title::before, .home-start__title::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid #dce3df;
+}
+.home-start__links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.home-start__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px 20px;
+  border: 1px solid #dce3df;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 8px #18312712;
+  font-weight: 700;
+  text-decoration: none;
+}
+.home-start__link span { display: flex; flex-shrink: 0; color: var(--green); }
+.home-start__link:hover, .home-start__link:focus-visible { border-color: var(--green); background: #e8f5ec; }
+@media (max-width: 767px) {
+  .home-start__links { grid-template-columns: 1fr; gap: 10px; }
 }
 .schools__title {
   margin: 0 0 31px;
@@ -511,7 +562,7 @@ button { font-family: inherit; }
   .about {
     width: auto;
     height: 152px;
-    margin: 30px -20px 0;
+    margin: 30px 0 0;
     padding: 20px;
   }
   .about__more { justify-content: space-between; font-size: 16px; }

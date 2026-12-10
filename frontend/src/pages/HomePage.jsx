@@ -8,6 +8,12 @@ import photo from '../assets/photo.jpg'
 import swirls from '../assets/swirls.svg'
 import swirlsMobile from '../assets/swirls-mobile.svg'
 
+const START_LINKS = [
+  { title: 'Выбрать профессию', href: 'https://tpu.ru/abiturient/' },
+  { title: 'Узнать жизнь студентов', href: 'https://tpu.ru/tpu-life/' },
+  { title: 'Посмотреть реальные проекты', href: 'https://news.tpu.ru/news/16-studencheskikh-komand-predstavili-rezultaty-vitriny-proektov-/' },
+]
+
 function HomePage() {
   const [schools, setSchools] = useState([])
   const [status, setStatus] = useState('loading') // loading | error | ready
@@ -46,7 +52,7 @@ function HomePage() {
         <div className="hero__content">
           <h1 className="hero__title">
             Добро пожаловать в <br className="br-desktop" />
-            Томский Политехнический Университет
+            <span className="hero__title-accent">Томский Политехнический Университет</span>
           </h1>
           <p className="hero__text">
             Изучайте интересные факты, истории студентов, статистику и предстоящие мероприятия.
@@ -65,6 +71,17 @@ function HomePage() {
       </section>
 
       <section className="schools">
+        <nav className="home-start" aria-labelledby="home-start-title">
+          <h2 className="home-start__title" id="home-start-title">С чего начнём?</h2>
+          <div className="home-start__links">
+            {START_LINKS.map(({ title, href }) => (
+              <a className="home-start__link" key={href} href={href}>
+                {title}
+                <span aria-hidden="true"><ArrowRight size={22} /></span>
+              </a>
+            ))}
+          </div>
+        </nav>
         <h2 className="schools__title">Наши школы</h2>
         {status === 'loading' && <div className="schools__state">Загружаем школы…</div>}
         {status === 'error' && (

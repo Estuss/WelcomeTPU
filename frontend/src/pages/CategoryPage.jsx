@@ -1,9 +1,8 @@
 import PublishedCard, { External } from '../components/PublishedCard'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useOutletContext, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight } from '../components/Icons'
 import { getCategoryCards, upcomingEvents } from '../api/cards'
-import { getSchool } from '../api/schools'
 import photo from '../assets/photo.jpg'
 import './category.css'
 
@@ -106,25 +105,30 @@ function Events({ events, isSchool, status }) {
 }
 
 function CategoryContent({ schoolId }) {
-  const [data, setData] = useState({ school: null, cards: [], status: 'loading', error: '' })
+  const { school, schoolError, schoolLoading, retrySchool } = useOutletContext()
+  const [data, setData] = useState({ cards: [], status: 'loading', error: '' })
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let ignore = false
-    Promise.all([schoolId ? getSchool(schoolId) : Promise.resolve(null), getCategoryCards(schoolId)])
-      .then(([school, cards]) => { if (!ignore) setData({ school, cards, status: 'ready', error: '' }) })
-      .catch((e) => { if (!ignore) setData({ school: null, cards: [], status: 'error', error: e.message }) })
+    getCategoryCards(schoolId)
+      .then((cards) => { if (!ignore) setData({ cards, status: 'ready', error: '' }) })
+      .catch((e) => { if (!ignore) setData({ cards: [], status: 'error', error: e.message }) })
     return () => { ignore = true }
   }, [schoolId, attempt])
   const retry = () => {
-    setData({ school: null, cards: [], status: 'loading', error: '' })
-    setAttempt((i) => i + 1)
+    if (schoolError) retrySchool()
+    if (data.status === 'error') {
+      setData({ cards: [], status: 'loading', error: '' })
+      setAttempt((i) => i + 1)
+    }
   }
+  const status = schoolError || data.status === 'error' ? 'error' : schoolLoading ? 'loading' : data.status
   const facts = data.cards.filter((card) => card.type !== 'EVENT')
   return <div className="category-page">
-    <nav className="category-breadcrumb" aria-label="Хлебные крошки"><Link to="/">⌂ Главная</Link><span>/</span><span>{schoolId ? 'Наши школы' : 'Университет'}</span><span>/</span><strong>{schoolId ? data.school?.name || 'Школа' : 'О Политехе'}</strong></nav>
-    {schoolId ? data.school && <SchoolHero school={data.school}/> : <UniversityHero cards={facts}/>}
-    {data.status === 'loading' && <p className="category-empty">Загрузка…</p>}
-    {data.status === 'error' && <div className="category-empty"><p>Не удалось загрузить данные. {data.error}</p><button className="state__btn" onClick={retry}>Попробовать ещё раз</button></div>}
+    <nav className="category-breadcrumb" aria-label="Хлебные крошки"><Link to="/">⌂ Главная</Link><span>/</span><span>{schoolId ? 'Наши школы' : 'Университет'}</span><span>/</span><strong>{schoolId ? school?.name || 'Школа' : 'О Политехе'}</strong></nav>
+    {schoolId ? school && <SchoolHero school={school}/> : <UniversityHero cards={facts}/>}
+    {status === 'loading' && <p className="category-empty">Загрузка…</p>}
+    {status === 'error' && <div className="category-empty"><p>Не удалось загрузить данные. {schoolError || data.error}</p><button className="state__btn" onClick={retry}>Попробовать ещё раз</button></div>}
     <Facts cards={facts} isSchool={Boolean(schoolId)} status={data.status}/>
     <Events events={upcomingEvents(data.cards)} isSchool={Boolean(schoolId)} status={data.status}/>
   </div>

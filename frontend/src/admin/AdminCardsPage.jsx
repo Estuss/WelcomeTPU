@@ -161,12 +161,14 @@ function AdminCardsPage() {
     return () => clearTimeout(t)
   }, [searchInput, search, setParams])
 
-  const [revision, setRevision] = useState(0)
+  const [refresh, setRefresh] = useState({ quietRequest: null })
   const request = useMemo(() => ({ page, search, type, schoolId, published, sort }),
     [page, search, type, schoolId, published, sort])
   const [result, setResult] = useState(null)
-  const status = result?.request === request && result.revision === revision ? result.status : 'loading'
-  const reload = () => setRevision((n) => n + 1)
+  const quietRefresh = refresh.quietRequest === request
+  const status = result?.request === request && (result.refresh === refresh || (quietRefresh && result.status === 'ready'))
+    ? result.status : 'loading'
+  const reload = () => setRefresh({ quietRequest: null })
 
   const rememberScroll = (event) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -188,15 +190,20 @@ function AdminCardsPage() {
           return
         }
         setData(res)
-        setResult({ request, revision, status: 'ready' })
+        setResult({ request, refresh, status: 'ready' })
       })
       .catch((e) => {
         if (!active) return
+        if (quietRefresh) {
+          setVisibilityError(`Статус карточки изменён, но не удалось обновить список: ${e.message}`)
+          setResult({ request, refresh, status: 'ready' })
+          return
+        }
         setError(e.message)
-        setResult({ request, revision, status: 'error' })
+        setResult({ request, refresh, status: 'error' })
       })
     return () => { active = false }
-  }, [request, revision, setParams])
+  }, [request, refresh, quietRefresh, setParams])
 
   const onDelete = async () => {
     if (!cardToDelete) return
@@ -219,8 +226,12 @@ function AdminCardsPage() {
     setChangingVisibilityId(card.id)
     setVisibilityError('')
     try {
-      await updateCard(card.id, publicationBody(card, publishedAt))
-      reload()
+      const updatedCard = await updateCard(card.id, publicationBody(card, publishedAt))
+      setData((current) => current && {
+        ...current,
+        content: current.content.map((item) => item.id === card.id ? updatedCard : item),
+      })
+      setRefresh({ quietRequest: request })
     } catch (e) {
       const action = publishedAt ? 'опубликовать' : 'скрыть'
       setVisibilityError(`Не удалось ${action} карточку «${card.title}»: ${e.message}`)
@@ -318,6 +329,7 @@ function AdminCardsPage() {
                     type="button"
                     className={`acard__visibility${visible ? ' acard__visibility--visible' : ''}`}
                     aria-label={`${visibilityLabel} «${card.title}»`}
+                    aria-busy={changingVisibilityId === card.id}
                     title={visibilityLabel}
                     disabled={changingVisibilityId !== null || status === 'loading'}
                     onClick={() => toggleVisibility(card, visible ? null : new Date().toISOString())}

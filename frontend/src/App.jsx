@@ -1,5 +1,7 @@
-import { Outlet, Route, Routes } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Outlet, Route, Routes, useMatch } from 'react-router-dom'
 import Header from './components/Header'
+import { getSchool } from './api/schools'
 import HomePage from './pages/HomePage'
 import CardsPage from './pages/CardsPage'
 import CategoryPage from './pages/CategoryPage'
@@ -12,11 +14,30 @@ import AdminCardFormPage from './admin/AdminCardFormPage'
 
 // Обычный сайт: шапка Welcome TPU и страница внутри
 function SiteLayout() {
+  const schoolPage = useMatch('/school/:schoolId')
+  const schoolCards = useMatch('/cards/:schoolId')
+  const schoolId = schoolPage?.params.schoolId ?? schoolCards?.params.schoolId
+  const [schoolResult, setSchoolResult] = useState(null)
+  const [attempt, setAttempt] = useState(0)
+  const current = schoolResult?.id === schoolId && schoolResult?.attempt === attempt ? schoolResult : null
+  const school = current?.school ?? null
+  const schoolError = current?.error ?? ''
+
+  useEffect(() => {
+    if (!schoolId) return
+    let active = true
+    getSchool(schoolId).then(
+      (data) => { if (active) setSchoolResult({ id: schoolId, attempt, school: data }) },
+      (error) => { if (active) setSchoolResult({ id: schoolId, attempt, error: error.message }) },
+    )
+    return () => { active = false }
+  }, [schoolId, attempt])
+
   return (
     <div className="app">
-      <Header />
+      <Header school={school} />
       <main className="main">
-        <Outlet />
+        <Outlet context={{ school, schoolError, schoolLoading: Boolean(schoolId && !current), retrySchool: () => setAttempt((n) => n + 1) }} />
       </main>
     </div>
   )

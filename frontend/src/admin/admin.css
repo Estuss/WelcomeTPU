@@ -229,7 +229,8 @@
 .acard__visibility--visible { color: #087a37; }
 .acard__visibility:hover:not(:disabled) { background: #e8f5ec; }
 .acard__visibility:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-.acard__visibility:disabled { opacity: 0.55; cursor: default; }
+.acard__visibility:disabled { cursor: default; }
+.acard__visibility[aria-busy="true"] { opacity: 0.55; }
 .acard__title {
   margin: 6px 0 0;
   font-size: 20px;
