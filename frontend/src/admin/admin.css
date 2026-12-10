@@ -35,7 +35,7 @@
 .admin-title { margin: 0 0 20px; font-size: 32px; line-height: 40px; font-weight: 700; color: #000; }
 .admin-title-row { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
 .admin-title-row .admin-title { margin: 0; }
-.admin-title-row .admin-title-row__back { width: 36px; height: 36px; flex-shrink: 0; padding: 0; color: var(--green); }
+.admin-title-row .admin-title-row__back { width: 36px; height: 36px; flex-shrink: 0; padding: 0; border-radius: 50%; color: var(--green); }
 .admin-state { padding: 60px 32px; text-align: center; font-size: 18px; }
 .admin-state p { margin: 0 0 12px; }
 
@@ -254,7 +254,7 @@
 .acard__actions { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .acard__actions .btn { width: 100%; min-width: 0; padding: 0 8px; }
 
-.pager { display: flex; justify-content: center; gap: 16px; margin-top: auto; padding-top: 24px; }
+.pager { display: flex; justify-content: center; gap: 16px; margin-top: auto; margin-bottom: 12px; padding-top: 24px; }
 .pager__btn {
   width: 32px;
   height: 32px;
@@ -570,6 +570,7 @@
 .published-preview__page .category-event-body { min-height: 184px; }
 .published-preview__page--phone .category-event-body { min-height: 155px; }
 
+.preview-fullscreen { display: flex; justify-content: center; min-height: 32px; margin-bottom: 8px; }
 .desktop-preview__expand { gap: 6px; }
 .desktop-preview {
   inset: 0;

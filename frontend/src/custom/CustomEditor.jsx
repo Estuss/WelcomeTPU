@@ -81,9 +81,12 @@ export default function CustomEditor({ payload, onChange, files, card, disabled 
       {button('Редактор', () => setMode('edit'), 'Редактор', mode === 'edit')}
       {button('Десктоп', () => setMode('desktop'), 'Десктоп', mode === 'desktop')}
       {button('Телефон', () => setMode('mobile'), 'Телефон', mode === 'mobile')}
-    </div>
-      {mode === 'desktop' && <DesktopPreview card={card} files={files} disabled={disabled} />}
-    </div>
+    </div></div>
+    {mode !== 'edit' && (
+      <div className="preview-fullscreen">
+        {mode === 'desktop' && <DesktopPreview card={card} files={files} disabled={disabled} />}
+      </div>
+    )}
     {mode === 'edit' ? <div className="custom-paper">
       <div className="custom-tools" role="toolbar" aria-label="Форматирование">
         <select aria-label="Стиль абзаца" value={editor.getAttributes('heading').level || 0} onChange={e => {

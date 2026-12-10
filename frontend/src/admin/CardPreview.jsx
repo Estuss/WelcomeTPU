@@ -12,6 +12,8 @@ export default function CardPreview({ card }) {
           <button type="button" aria-pressed={!mobile} onClick={() => setMobile(false)}>Десктоп</button>
           <button type="button" aria-pressed={mobile} onClick={() => setMobile(true)}>Телефон</button>
         </div>
+      </div>
+      <div className="preview-fullscreen">
         {!mobile && <DesktopPreview card={card} />}
       </div>
       <PreviewSheet mobile={mobile} card={card} />
