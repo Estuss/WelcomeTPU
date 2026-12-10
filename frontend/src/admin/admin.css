@@ -1,5 +1,6 @@
 /* ---------- Админка ---------- */
 .admin {
+  --a-card-radius: 4px;
   --a-border: #cfd4dc;
   --a-field: #f9fafb;
   --a-muted: #8a919c;
@@ -30,7 +31,11 @@
 
 .admin-main { flex: 1; display: flex; flex-direction: column; }
 .admin-page { width: 100%; max-width: 1440px; margin: 0 auto; padding: 20px 32px 40px; }
+.admin-page--cards { flex: 1 0 auto; display: flex; flex-direction: column; }
 .admin-title { margin: 0 0 20px; font-size: 32px; line-height: 40px; font-weight: 700; color: #000; }
+.admin-title-row { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.admin-title-row .admin-title { margin: 0; }
+.admin-title-row .admin-title-row__back { width: 36px; height: 36px; flex-shrink: 0; padding: 0; color: var(--green); }
 .admin-state { padding: 60px 32px; text-align: center; font-size: 18px; }
 .admin-state p { margin: 0 0 12px; }
 
@@ -81,7 +86,7 @@
   width: min(100%, 440px);
   padding: 28px;
   border: 1px solid rgba(14, 146, 67, 0.12);
-  border-radius: 18px;
+  border-radius: var(--a-card-radius);
   background: #fff;
   box-shadow: 0 24px 70px rgba(17, 24, 39, 0.22);
   animation: confirm-rise-in 0.2s ease-out;
@@ -95,7 +100,7 @@
 .confirm-dialog__actions .btn--danger { background: #fff1f0; border-color: #ffd1cc; color: #c62828; }
 .confirm-dialog__actions .btn--danger:hover:not(:disabled) { background: #ffe3e0; }
 @media (max-width: 480px) {
-  .confirm-dialog { padding: 24px; border-radius: 16px; }
+  .confirm-dialog { padding: 24px; }
   .confirm-dialog__actions { flex-direction: column-reverse; }
   .confirm-dialog__actions .btn { width: 100%; }
 }
@@ -193,7 +198,7 @@
   flex-direction: column;
   background: #fff;
   border: 1px solid #e5e7eb;
-  border-radius: 4px;
+  border-radius: var(--a-card-radius);
   transition: box-shadow 0.25s var(--ease), transform 0.25s var(--ease);
 }
 .acard:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1); }
@@ -249,7 +254,7 @@
 .acard__actions { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .acard__actions .btn { width: 100%; min-width: 0; padding: 0 8px; }
 
-.pager { display: flex; justify-content: center; gap: 16px; margin-top: 24px; }
+.pager { display: flex; justify-content: center; gap: 16px; margin-top: auto; padding-top: 24px; }
 .pager__btn {
   width: 32px;
   height: 32px;
@@ -517,6 +522,7 @@
 
   .admin-page { padding: 16px 25px 40px; }
   .admin-title { margin-bottom: 16px; font-size: 24px; line-height: 30px; }
+  .admin-title-row { margin-bottom: 16px; }
   .admin-title__prefix { display: none; }
 
   .login { padding-bottom: 80px; }
@@ -532,7 +538,7 @@
   .search input, .filters .field__select select { height: 36px; }
 
   .cards-grid { grid-template-columns: 1fr; gap: 16px; }
-  .pager { gap: 10px; margin-top: 20px; }
+  .pager { gap: 10px; padding-top: 20px; }
   .pager__btn { width: 38px; height: 38px; }
 
   .form { display: block; }
@@ -564,15 +570,18 @@
 .published-preview__page .category-event-body { min-height: 184px; }
 .published-preview__page--phone .category-event-body { min-height: 155px; }
 
+.desktop-preview__expand { gap: 6px; }
 .desktop-preview {
-  width: min(1196px, calc(100% - 32px));
-  max-height: 92dvh;
-  margin: auto;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
   padding: 0;
   overflow: auto;
   overscroll-behavior: contain;
   border: 0;
-  border-radius: 16px;
   background: var(--bg);
   color: #191c1b;
 }

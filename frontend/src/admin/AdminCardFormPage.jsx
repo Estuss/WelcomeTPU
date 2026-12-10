@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { createCard, deleteCard, getCard, getCardTypes, updateCard, uploadCardImage } from '../api/admin'
 import { getSchools } from '../api/schools'
+import { ArrowLeft } from '../components/Icons'
 
 import { emptyPayload, readDocument, webUrl } from '../custom/model'
 import { saveCustom } from '../custom/saveCustom'
@@ -193,6 +194,7 @@ function AdminCardFormPage() {
   const isNew = !id
   const navigate = useNavigate()
   const location = useLocation()
+  const cardsList = { pathname: '/admin', search: location.search }
 
   const [schools, setSchools] = useState([])
   const [typeOptions, setTypeOptions] = useState(
@@ -403,7 +405,7 @@ function AdminCardFormPage() {
     try {
       if (form.type === 'CUSTOM') {
         await saveCustom(buildBody(publishedAt), saveSession.current, customFiles, card?.images ?? [])
-        navigate('/admin')
+        navigate(cardsList)
         return
       }
       saved = isNew ? await createCard(buildBody(publishedAt)) : await updateCard(id, buildBody(publishedAt))
@@ -417,15 +419,15 @@ function AdminCardFormPage() {
           saved = await updateCard(saved.id, body)
         }
       }
-      navigate('/admin')
+      navigate(cardsList)
     } catch (err) {
       if (saved && file && !imageUploaded) {
         // сама карточка сохранилась, не загрузилась только картинка
         setServerError(`Карточка сохранена, но картинку загрузить не удалось: ${err.message}`)
-        if (isNew) navigate(`/admin/cards/${saved.id}`, { replace: true })
+        if (isNew) navigate({ pathname: `/admin/cards/${saved.id}`, search: location.search }, { replace: true })
       } else if (saved && imageUploaded) {
         setServerError(`Карточка и изображение сохранены, но не удалось завершить привязку: ${err.message}`)
-        if (isNew) navigate(`/admin/cards/${saved.id}`, { replace: true })
+        if (isNew) navigate({ pathname: `/admin/cards/${saved.id}`, search: location.search }, { replace: true })
       } else {
         const fields = err.fields?.length ? ` (${err.fields.map((f) => `${f.field}: ${f.message}`).join('; ')})` : ''
         setServerError(`${err.message}${fields}`)
@@ -439,7 +441,7 @@ function AdminCardFormPage() {
     setSaving(true)
     try {
       await deleteCard(id)
-      navigate('/admin')
+      navigate(cardsList)
     } catch (err) {
       setServerError(`Не удалось удалить: ${err.message}`)
       setSaving(false)
@@ -451,17 +453,22 @@ function AdminCardFormPage() {
     return (
       <div className="admin-state">
         <p>{loadError}</p>
-        <Link to="/admin" className="btn btn--outline">К списку</Link>
+        <Link to={cardsList} className="btn btn--outline">К списку</Link>
       </div>
     )
   }
 
   return (
     <div className="admin-page">
-      <h1 className="admin-title">
-        <span className="admin-title__prefix">Админ-панель: </span>
-        {isNew ? 'Создание новой карточки' : 'Редактирование'}
-      </h1>
+      <div className="admin-title-row">
+        <Link to={cardsList} className="btn btn--outline admin-title-row__back" aria-label="Назад к списку карточек" title="Назад к списку карточек">
+          <ArrowLeft size={20} />
+        </Link>
+        <h1 className="admin-title">
+          <span className="admin-title__prefix">Админ-панель: </span>
+          {isNew ? 'Создание новой карточки' : 'Редактирование'}
+        </h1>
+      </div>
 
       <form className="form" onSubmit={onSubmit} noValidate>
         <fieldset className="panel form__fields" disabled={saving}>
@@ -603,10 +610,10 @@ function AdminCardFormPage() {
             </button>
             <div className={`publish__row${isNew ? '' : ' publish__row--two'}`}>
               {isNew ? (
-                <Link to="/admin" className="btn btn--danger btn--block">Отменить</Link>
+                <Link to={cardsList} className="btn btn--danger btn--block">Отменить</Link>
               ) : (
                 <>
-                  <Link to="/admin" className="btn btn--outline btn--block">Отменить</Link>
+                  <Link to={cardsList} className="btn btn--outline btn--block">Отменить</Link>
                   <button type="button" className="btn btn--danger btn--block" onClick={() => setDeleteConfirmOpen(true)} disabled={saving}>Удалить</button>
                 </>
               )}

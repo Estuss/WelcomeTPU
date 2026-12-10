@@ -1,5 +1,5 @@
-import { useMemo, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useMemo, useEffect, useLayoutEffect, useState } from 'react'
+import { Link, useLocation, useOutletContext, useSearchParams } from 'react-router-dom'
 import Pagination from './Pagination'
 import { deleteCard, getAdminCards, getCardTypes, updateCard } from '../api/admin'
 import { getSchools } from '../api/schools'
@@ -46,6 +46,18 @@ function VisibilityIcon({ visible }) {
   )
 }
 
+function badgeTextColor(background) {
+  const channels = [1, 3, 5].map((offset) => {
+    const channel = Number.parseInt(background.slice(offset, offset + 2), 16) / 255
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  })
+  const luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+  const luminanceWithOffset = luminance + 0.05
+  const whiteContrast = 1.05 / luminanceWithOffset
+  const blackContrast = luminanceWithOffset / 0.05
+  return whiteContrast > blackContrast ? '#fff' : '#000'
+}
+
 function publicationBody(card, publishedAt) {
   const body = {
     type: card.type,
@@ -89,18 +101,29 @@ const SORTS = [
   { value: 'updated_at,asc', label: 'Дата обновления: раньше' },
 ]
 
+function withPage(params, page) {
+  const next = new URLSearchParams(params)
+  if (page > 0) next.set('page', String(page))
+  else next.delete('page')
+  return next
+}
+
 function AdminCardsPage() {
+  const { search: listSearch } = useLocation()
+  const cardsListNavigation = useOutletContext()
+  const [params, setParams] = useSearchParams()
+  const pageParam = Number(params.get('page'))
+  const page = Number.isInteger(pageParam) && pageParam > 0 && pageParam <= 2147483647 ? pageParam : 0
+  const search = params.get('search') ?? ''
+  const type = params.get('type') ?? ''
+  const schoolId = params.get('school_id') ?? ''
+  const published = params.get('published') ?? ''
+  const sort = params.get('sort') ?? SORTS[0].value
+  const [searchInput, setSearchInput] = useState(search)
   const [schools, setSchools] = useState([])
   const [typeOptions, setTypeOptions] = useState(Object.entries(TYPE_NAMES).map(([code, label]) => ({ code, label })))
   const [data, setData] = useState(null) // страница от сервера
   const [error, setError] = useState('')
-  const [page, setPage] = useState(0)
-  const [searchInput, setSearchInput] = useState('')
-  const [search, setSearch] = useState('')
-  const [type, setType] = useState('')
-  const [schoolId, setSchoolId] = useState('')
-  const [published, setPublished] = useState('') // '' | 'true' | 'false'
-  const [sort, setSort] = useState(SORTS[0].value)
   const [cardToDelete, setCardToDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const [changingVisibilityId, setChangingVisibilityId] = useState(null)
@@ -114,14 +137,29 @@ function AdminCardsPage() {
     }).catch(() => {})
   }, [])
 
-  // поиск запускается, когда человек перестал печатать
+  const setPage = (nextPage) => setParams((current) => withPage(current, nextPage), { replace: true })
+
+  const setFilter = (key, value) => setParams((current) => {
+    const next = withPage(current, 0)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    return next
+  }, { replace: true })
+
+  // Сохранённый поиск не должен сбрасывать страницу при возврате из формы.
   useEffect(() => {
+    const value = searchInput.trim()
+    if (value === search) return
     const t = setTimeout(() => {
-      setSearch(searchInput.trim())
-      setPage(0)
+      setParams((current) => {
+        const next = withPage(current, 0)
+        if (value) next.set('search', value)
+        else next.delete('search')
+        return next
+      }, { replace: true })
     }, 400)
     return () => clearTimeout(t)
-  }, [searchInput])
+  }, [searchInput, search, setParams])
 
   const [revision, setRevision] = useState(0)
   const request = useMemo(() => ({ page, search, type, schoolId, published, sort }),
@@ -130,11 +168,25 @@ function AdminCardsPage() {
   const status = result?.request === request && result.revision === revision ? result.status : 'loading'
   const reload = () => setRevision((n) => n + 1)
 
+  const rememberScroll = (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    cardsListNavigation.rememberScroll(listSearch)
+  }
+
+  useLayoutEffect(() => {
+    if (status === 'ready') cardsListNavigation.restoreScroll(listSearch)
+  }, [cardsListNavigation, listSearch, status])
+
   useEffect(() => {
     let active = true
     getAdminCards(request)
       .then((res) => {
         if (!active) return
+        const lastPage = Math.max(0, res.totalPages - 1)
+        if (request.page > lastPage) {
+          setParams((current) => withPage(current, lastPage), { replace: true })
+          return
+        }
         setData(res)
         setResult({ request, revision, status: 'ready' })
       })
@@ -144,7 +196,7 @@ function AdminCardsPage() {
         setResult({ request, revision, status: 'error' })
       })
     return () => { active = false }
-  }, [request, revision])
+  }, [request, revision, setParams])
 
   const onDelete = async () => {
     if (!cardToDelete) return
@@ -162,9 +214,8 @@ function AdminCardsPage() {
     }
   }
 
-  const toggleVisibility = async (card) => {
+  const toggleVisibility = async (card, publishedAt) => {
     if (changingVisibilityId !== null) return
-    const publishedAt = card.published_at ? null : new Date().toISOString()
     setChangingVisibilityId(card.id)
     setVisibilityError('')
     try {
@@ -187,10 +238,10 @@ function AdminCardsPage() {
   const cards = data?.content ?? []
 
   return (
-    <div className="admin-page">
+    <div className="admin-page admin-page--cards">
       <h1 className="admin-title">Управление карточками</h1>
 
-      <Link to="/admin/cards/new" className="btn btn--green btn--create-mobile">Создать карточку</Link>
+      <Link to={{ pathname: '/admin/cards/new', search: listSearch }} onClick={rememberScroll} className="btn btn--green btn--create-mobile">Создать карточку</Link>
 
       <div className="filters">
         <label className="search">
@@ -204,7 +255,7 @@ function AdminCardsPage() {
         </label>
         <div className="filters__selects">
           <div className="field__select">
-            <select value={type} onChange={(e) => { setType(e.target.value); setPage(0) }} aria-label="Тип карточек">
+            <select value={type} onChange={(e) => setFilter('type', e.target.value)} aria-label="Тип карточек">
               <option value="">Все типы карточек</option>
               {typeOptions.map(({ code, label }) => (
                 <option key={code} value={code}>{label}</option>
@@ -213,7 +264,7 @@ function AdminCardsPage() {
             <ChevronDown />
           </div>
           <div className="field__select">
-            <select value={schoolId} onChange={(e) => { setSchoolId(e.target.value); setPage(0) }} aria-label="Школа">
+            <select value={schoolId} onChange={(e) => setFilter('school_id', e.target.value)} aria-label="Школа">
               <option value="">Все школы</option>
               {schools.map((s) => (
                 <option key={s.id} value={s.id}>{s.shortName} — {s.name}</option>
@@ -222,7 +273,7 @@ function AdminCardsPage() {
             <ChevronDown />
           </div>
           <div className="field__select">
-            <select value={published} onChange={(e) => { setPublished(e.target.value); setPage(0) }} aria-label="Статус">
+            <select value={published} onChange={(e) => setFilter('published', e.target.value)} aria-label="Статус">
               <option value="">Статус</option>
               <option value="true">Опубликованные</option>
               <option value="false">Не опубликованные</option>
@@ -231,13 +282,13 @@ function AdminCardsPage() {
           </div>
           <div className="field__select field__select--sort">
             <SortIcon />
-            <select value={sort} onChange={(e) => { setSort(e.target.value); setPage(0) }} aria-label="Сортировка">
+            <select value={sort} onChange={(e) => setFilter('sort', e.target.value)} aria-label="Сортировка">
               {SORTS.map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </select>
           </div>
-          <Link to="/admin/cards/new" className="btn btn--green btn--create-desktop">Создать карточку</Link>
+          <Link to={{ pathname: '/admin/cards/new', search: listSearch }} onClick={rememberScroll} className="btn btn--green btn--create-desktop">Создать карточку</Link>
         </div>
       </div>
 
@@ -260,16 +311,16 @@ function AdminCardsPage() {
             return (
               <article className="acard" key={card.id}>
                 <div className="acard__top">
-                  <span className="acard__badge" style={{ background: badge.color }}>{badge.text}</span>
+                  <span className="acard__badge" style={{ background: badge.color, color: badgeTextColor(badge.color) }}>{badge.text}</span>
                   <span className="acard__type">{typeOptions.find((item) => item.code === card.type)?.label || TYPE_NAMES[card.type] || card.type}</span>
-                  <span className="acard__date">{shortDate(card.published_at || card.created_at)}</span>
+                  <span className="acard__date" title="Дата создания">{shortDate(card.created_at)}</span>
                   <button
                     type="button"
                     className={`acard__visibility${visible ? ' acard__visibility--visible' : ''}`}
                     aria-label={`${visibilityLabel} «${card.title}»`}
                     title={visibilityLabel}
                     disabled={changingVisibilityId !== null || status === 'loading'}
-                    onClick={() => toggleVisibility(card)}
+                    onClick={() => toggleVisibility(card, visible ? null : new Date().toISOString())}
                   >
                     <VisibilityIcon visible={visible} />
                   </button>
@@ -277,7 +328,7 @@ function AdminCardsPage() {
                 <h2 className="acard__title">{card.title}</h2>
                 <p className="acard__text">{card.content}</p>
                 <div className="acard__actions">
-                  <Link to={`/admin/cards/${card.id}`} state={{ card }} className="btn btn--outline">Редактировать</Link>
+                  <Link to={{ pathname: `/admin/cards/${card.id}`, search: listSearch }} state={{ card }} onClick={rememberScroll} className="btn btn--outline">Редактировать</Link>
                   <button className="btn btn--danger" disabled={changingVisibilityId === card.id} onClick={() => setCardToDelete(card)}>Удалить</button>
                 </div>
               </article>

@@ -79,9 +79,11 @@ export default function CustomEditor({ payload, onChange, files, card, disabled 
   return <section className="custom-editor">
     <div className="custom-head"><h2>Содержимое карточки</h2><div className="custom-tabs">
       {button('Редактор', () => setMode('edit'), 'Редактор', mode === 'edit')}
-      <DesktopPreview card={card} files={files} disabled={disabled} />
+      {button('Десктоп', () => setMode('desktop'), 'Десктоп', mode === 'desktop')}
       {button('Телефон', () => setMode('mobile'), 'Телефон', mode === 'mobile')}
-    </div></div>
+    </div>
+      {mode === 'desktop' && <DesktopPreview card={card} files={files} disabled={disabled} />}
+    </div>
     {mode === 'edit' ? <div className="custom-paper">
       <div className="custom-tools" role="toolbar" aria-label="Форматирование">
         <select aria-label="Стиль абзаца" value={editor.getAttributes('heading').level || 0} onChange={e => {

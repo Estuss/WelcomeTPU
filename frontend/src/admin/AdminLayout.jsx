@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import AdminHeader from './AdminHeader'
 import { downloadBackup, getMe, logout } from '../api/admin'
@@ -7,6 +7,17 @@ import './admin.css'
 // Обёртка для всех страниц админки: проверяет вход и рисует шапку.
 function AdminLayout() {
   const navigate = useNavigate()
+  const cardsListScroll = useRef(null)
+  const cardsListNavigation = useMemo(() => ({
+    rememberScroll(search) {
+      cardsListScroll.current = { search, top: window.scrollY }
+    },
+    restoreScroll(search) {
+      const saved = cardsListScroll.current
+      cardsListScroll.current = null
+      if (saved?.search === search) window.scrollTo({ top: saved.top, behavior: 'instant' })
+    },
+  }), [])
   const [status, setStatus] = useState('checking') // checking | ok | error
   const [error, setError] = useState('')
   const [backup, setBackup] = useState('idle') // idle | loading | error
@@ -75,7 +86,7 @@ function AdminLayout() {
         <button className="btn btn--green btn--header" onClick={onLogout}>Выйти</button>
       </AdminHeader>
       <main className="admin-main">
-        <Outlet />
+        <Outlet context={cardsListNavigation} />
       </main>
     </div>
   )
