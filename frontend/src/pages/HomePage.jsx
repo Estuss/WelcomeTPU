@@ -5,6 +5,7 @@ import { ArrowRight } from '../components/Icons'
 import { getSchools } from '../api/schools'
 import photoBlob from '../assets/photo-blob.webp'
 import photo from '../assets/photo.jpg'
+import logo from '../assets/logo-tpu.png'
 import swirls from '../assets/swirls.svg'
 import swirlsMobile from '../assets/swirls-mobile.svg'
 
@@ -82,7 +83,7 @@ function HomePage() {
             ))}
           </div>
         </nav>
-        <h2 className="schools__title">Наши школы</h2>
+        <h2 className="schools__title" id="schools">Наши школы</h2>
         {status === 'loading' && <div className="schools__state">Загружаем школы…</div>}
         {status === 'error' && (
           <div className="schools__state">
@@ -101,6 +102,18 @@ function HomePage() {
           </div>
         )}
       </section>
+      <footer className="home-footer">
+        <div className="home-footer__inner">
+          <a href="https://tpu.ru/" className="home-footer__brand">
+            <img src={logo} alt="Томский политехнический университет" />
+          </a>
+          <nav className="site-links" aria-label="Ссылки внизу страницы">
+            <Link to="/tpu">О Политехе</Link>
+            <a href="#schools">Наши школы</a>
+            <a href="https://tpu.ru/abiturient/">Абитуриентам</a>
+          </nav>
+        </div>
+      </footer>
     </>
   )
 }

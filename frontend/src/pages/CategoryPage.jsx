@@ -58,7 +58,13 @@ function SchoolHero({ school }) {
       {school.description && <p>{school.description}</p>}
       {school.siteUrl && <External className="category-primary" href={school.siteUrl}>Официальный сайт школы</External>}
     </div>
-    <div className="category-school-logo">{school.logo ? <img src={school.logo} alt={`Логотип ${school.name}`} /> : <ImagePlaceholder />}</div>
+    <div className="category-school-logo">{school.wordmark ? (
+      <img
+        className={`${school.logo !== school.wordmark ? 'category-school-logo__wordmark' : ''}${school.logoOnDark ? ' school-logo--dark' : ''}`}
+        src={school.wordmark}
+        alt={`Логотип ${school.name}`}
+      />
+    ) : <ImagePlaceholder />}</div>
   </section>
 }
 

@@ -25,6 +25,7 @@
 .category-dots button[aria-pressed=true] { background:#35bb63; }
 .category-school-logo { display:grid; place-items:center; padding:40px; }
 .category-school-logo img { width:min(240px, 75%); max-height:280px; object-fit:contain; }
+.category-school-logo .category-school-logo__wordmark { width:min(440px, 100%); }
 .category-placeholder { width:36px; height:36px; color:#9aa39e; }
 .category-section { margin-top:72px; }
 .category-section-head { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:24px; }

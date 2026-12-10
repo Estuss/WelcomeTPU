@@ -11,6 +11,10 @@
 
 html, body { margin: 0; }
 
+@media (prefers-reduced-motion: no-preference) {
+  html:has(#schools) { scroll-behavior: smooth; }
+}
+
 body {
   font-family: var(--font);
   color: var(--text);
@@ -49,7 +53,8 @@ button { font-family: inherit; }
   font-weight: 700;
   color: #000;
 }
-.header__img { height: 40px; width: auto; display: block; }
+.header__img { height: 40px; width: auto; max-width: 100%; object-fit: contain; object-position: left center; display: block; }
+.header__links { margin-left: auto; }
 
 /* ---------- Главная: верх ---------- */
 .hero {
@@ -94,7 +99,7 @@ button { font-family: inherit; }
   line-height: 46px;
   font-weight: 700;
 }
-.hero__title-accent { color: var(--green); }
+.hero__title-accent { color: var(--green); font-size: 1.16em; line-height: 1.18; }
 .hero__text {
   margin: 27px 0 0;
   max-width: 770px;
@@ -124,18 +129,12 @@ button { font-family: inherit; }
 }
 @media (min-width: 768px) {
   .about {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: auto;
+    width: 350px;
     height: auto;
-    min-height: 48px;
     margin-top: 30px;
-    padding: 10px 24px;
-    border-radius: 12px;
+    padding: 27px 20px;
+    gap: 12px;
   }
-  .about__title { font-size: 18px; line-height: 24px; }
-  .about__more { display: none; }
 }
 
 /* ---------- Главная: школы ---------- */
@@ -145,13 +144,15 @@ button { font-family: inherit; }
   margin: -75px auto 0;
   padding: 0 40px 60px;
 }
-.home-start { margin-bottom: 36px; }
+.home-start { margin-bottom: 76px; }
 .home-start__title {
   display: flex;
   align-items: center;
   gap: 16px;
   margin: 0 0 16px;
-  font-size: 24px;
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 700;
   text-align: center;
 }
 .home-start__title::before, .home-start__title::after {
@@ -167,16 +168,16 @@ button { font-family: inherit; }
   gap: 12px;
   min-height: 60px;
   padding: 12px 20px;
-  border: 1px solid #dce3df;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 3px 8px #18312712;
-  font-weight: 700;
+  border-radius: 4px;
+  background: var(--green);
+  color: #fff;
+  font-size: 16px;
   text-decoration: none;
 }
-.home-start__link span { display: flex; flex-shrink: 0; color: var(--green); }
-.home-start__link:hover, .home-start__link:focus-visible { border-color: var(--green); background: #e8f5ec; }
+.home-start__link span { display: flex; flex-shrink: 0; }
+.home-start__link:hover, .home-start__link:focus-visible { background: #0b7a39; }
 @media (max-width: 767px) {
+  .home-start__title { font-size: 28px; line-height: 34px; }
   .home-start__links { grid-template-columns: 1fr; gap: 10px; }
 }
 .schools__title {
@@ -185,6 +186,23 @@ button { font-family: inherit; }
   font-size: 36px;
   line-height: 44px;
   font-weight: 700;
+}
+.home-footer { background: #fff; border-top: 1px solid #dce3df; }
+.home-footer__inner {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 24px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.home-footer__brand img { display: block; width: auto; height: 36px; }
+.site-links { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.site-links a { color: var(--green); font-weight: 600; text-decoration: none; }
+.site-links a:hover { text-decoration: underline; }
+@media (max-width: 767px) {
+  .home-footer__inner { align-items: flex-start; flex-direction: column; padding: 24px 20px; }
 }
 .schools__state { padding: 40px 0; text-align: center; font-size: 18px; }
 .schools__grid {
@@ -222,7 +240,7 @@ button { font-family: inherit; }
   text-decoration: none;
 }
 .school__site:hover { text-decoration: underline; }
-.school__logo { position: absolute; right: 20px; bottom: 100px; width: 64px; height: 64px; object-fit: contain; object-position: right bottom; display: block; }
+.school__logo { position: absolute; right: 20px; bottom: 98px; width: auto; height: 56px; max-width: 80px; object-fit: contain; object-position: center; display: block; }
 .school__btn {
   position: absolute;
   left: 20px;
@@ -483,8 +501,6 @@ button { font-family: inherit; }
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
   transition-delay: 0ms;
 }
-.school__logo { transition: transform 0.3s var(--ease); }
-.school:hover .school__logo { transform: scale(1.08) rotate(-3deg); }
 
 /* карточки: смена слайда */
 .slide { position: relative; z-index: 1; height: 100%; animation: slide-in-next 0.35s var(--ease); }
@@ -533,6 +549,8 @@ button { font-family: inherit; }
 @media (max-width: 767px) {
   .header { height: 65px; padding: 0 25px; box-shadow: 0 3px 5px rgba(0, 0, 0, 0.2); }
   .header__img { height: 34px; }
+  .header:has(.header__links) { height: auto; flex-wrap: wrap; gap: 12px; padding-block: 12px; }
+  .header__links { width: 100%; margin-left: 0; gap: 8px 16px; font-size: 14px; }
 
   .hero { min-height: 0; padding-bottom: 0; }
   .hero__sw { display: none; }
@@ -573,7 +591,7 @@ button { font-family: inherit; }
   .schools__grid { gap: 20px; }
   .school { width: 100%; min-width: 0; height: 290px; padding: 16px; }
   .school__site { left: 16px; bottom: 96px; }
-  .school__logo { right: 16px; bottom: 98px; }
+  .school__logo { right: 16px; bottom: 96px; }
   .school__btn { left: 16px; right: 16px; bottom: 16px; height: 56px; }
   .school__title { font-size: 20px; line-height: 24px; }
 

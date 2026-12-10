@@ -36,7 +36,13 @@ function SchoolCard({ school, index = 0 }) {
       <a className="school__site" href={school.siteUrl} target="_blank" rel="noreferrer">
         Сайт школы
       </a>
-      {school.logo && <img className="school__logo" src={school.logo} alt="" />}
+      {school.logo && (
+        <img
+          className={`school__logo${school.logoOnDark ? ' school-logo--dark' : ''}`}
+          src={school.logo}
+          alt=""
+        />
+      )}
       <Link className="school__btn" to={`/school/${school.id}`}>
         <span>К карточкам школы</span>
         <ArrowRight size={28} />
