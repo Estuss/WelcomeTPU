@@ -4,7 +4,6 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
 import { NodeSelection } from '@tiptap/pm/state'
-import CustomDocument from './CustomDocument'
 import { imageUrl, readDocument, webUrl } from './model'
 
 const Picture = Image.extend({
@@ -36,7 +35,7 @@ function movePicture(editor, direction) {
   editor.view.focus()
 }
 
-export default function CustomEditor({ payload, onChange, files, title, disabled }) {
+export default function CustomEditor({ payload, onChange, files, card, disabled }) {
   const [initial] = useState(() => readDocument(payload, files))
   const [mode, setMode] = useState('edit')
   const [input, setInput] = useState('')
@@ -106,8 +105,6 @@ export default function CustomEditor({ payload, onChange, files, title, disabled
       </div>}
       {error && <p role="alert">{error}</p>}
       <EditorContent editor={editor} className="custom-doc custom-input" />
-    </div> : <PreviewSheet mobile={mode === 'mobile'} label="Свободная карточка" title={title}>
-      <CustomDocument payload={payload} files={files} />
-    </PreviewSheet>}
+    </div> : <PreviewSheet mobile={mode === 'mobile'} card={card} files={files} />}
   </section>
 }

@@ -5,6 +5,8 @@ import { getSchools } from '../api/schools'
 
 import { emptyPayload, readDocument } from '../custom/model'
 import { saveCustom } from '../custom/saveCustom'
+import { toCard } from '../api/cards'
+import { webUrl } from '../custom/model'
 import CardPreview from './CardPreview'
 import CalendarDatePicker from './CalendarDatePicker'
 import { TYPE_NAMES } from './format'
@@ -300,7 +302,7 @@ function AdminCardFormPage() {
   }
 
   // Тело запроса POST / PUT /admin/cards
-  const buildBody = () => {
+  const buildBody = (publishedAt) => {
     const source = form.source.trim()
     const extraSources = card?.sources?.slice(1).map((s) => ({ title: s.title, url: s.url })) ?? []
     const body = {
@@ -310,7 +312,7 @@ function AdminCardFormPage() {
       content: form.type === 'CUSTOM' ? form.customPayload : form.content,
       content_format: form.type === 'CUSTOM' ? 'JSON' : (card?.content_format || 'PLAIN'),
       // «Сохранить и опубликовать»: у новой карточки дата публикации — сейчас
-      published_at: card?.published_at || new Date().toISOString(),
+      published_at: publishedAt,
       // PUT заменяет карточку целиком, поэтому картинки и источники отправляем снова
       image_ids: file ? [] : (card?.images ?? []).map((i) => i.id),
       sources: [],
@@ -375,26 +377,37 @@ function AdminCardFormPage() {
     return body
   }
 
+  function previewCard() {
+    const body = buildBody(null)
+    const preview = toCard({ ...body, images: filePreview ? [{ url: filePreview }] : card?.images })
+    preview.title ||= 'Без заголовка'
+    if (!webUrl(preview.sourceUrl)) preview.sourceUrl = null
+    if (!webUrl(preview.linkUrl)) preview.linkUrl = null
+    if (form.type === 'STATISTIC' && (!form.value.trim() || !Number.isFinite(Number(form.value)))) preview.value = null
+    return preview
+  }
+
   const onSubmit = async (e) => {
     e.preventDefault()
     setServerError('')
     if (!validate()) return
 
     setSaving(true)
+    const publishedAt = card?.published_at || new Date().toISOString()
     let saved = null
     let imageUploaded = false
     try {
       if (form.type === 'CUSTOM') {
-        await saveCustom(buildBody(), saveSession.current, customFiles, card?.images ?? [])
+        await saveCustom(buildBody(publishedAt), saveSession.current, customFiles, card?.images ?? [])
         navigate('/admin')
         return
       }
-      saved = isNew ? await createCard(buildBody()) : await updateCard(id, buildBody())
+      saved = isNew ? await createCard(buildBody(publishedAt)) : await updateCard(id, buildBody(publishedAt))
       if (file) {
         const uploaded = await uploadCardImage(saved.id, file)
         imageUploaded = true
         if (form.type === 'PERSON' || (form.type === 'MEDIA' && form.mediaType === 'PHOTO')) {
-          const body = buildBody()
+          const body = buildBody(publishedAt)
           if (form.type === 'PERSON') body.person_details.photo_asset_id = uploaded.id
           else body.media_details.asset_id = uploaded.id
           saved = await updateCard(saved.id, body)
@@ -542,7 +555,7 @@ function AdminCardFormPage() {
 
           {form.type === 'CUSTOM' && (
             <>
-              <Suspense fallback={<p>Загрузка редактора…</p>}><CustomEditor payload={form.customPayload} files={customFiles} title={form.title} disabled={saving}
+              <Suspense fallback={<p>Загрузка редактора…</p>}><CustomEditor payload={form.customPayload} files={customFiles} card={previewCard()} disabled={saving}
                 onChange={customPayload => setForm(f => ({ ...f, customPayload }))} /></Suspense>
               {errors.customPayload && <p role="alert">{errors.customPayload}</p>}
             </>
@@ -567,7 +580,7 @@ function AdminCardFormPage() {
               </Field>
             </>
           )}
-          {form.type && form.type !== 'CUSTOM' && <CardPreview form={form} image={previewUrl} />}
+          {form.type && form.type !== 'CUSTOM' && <CardPreview card={previewCard()} />}
         </fieldset>
 
         <div className="form__side">
