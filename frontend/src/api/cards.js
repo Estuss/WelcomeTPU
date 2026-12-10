@@ -11,7 +11,7 @@ function formatTime(t) {
 }
 
 // Превращаем карточку из API в то, что рисуют компоненты
-function toCard(dto) {
+export function toCard(dto) {
   const card = {
     id: dto.id,
     type: dto.type,

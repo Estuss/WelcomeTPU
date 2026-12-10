@@ -493,6 +493,7 @@
   .publish .panel__title { display: none; }
 }
 
-.standard-preview p { white-space: pre-line; }
-.standard-preview p:empty { display: none; }
-.standard-preview__number { display: block; font-size: 2rem; color: #007847; }
+.published-preview { padding: 16px; border-radius: 12px; background: var(--bg); overflow: hidden; }
+.published-preview__page { margin-inline: auto; color: #191c1b; }
+.published-preview__page .category-event-body { min-height: 184px; }
+.published-preview__page--phone .category-event-body { min-height: 155px; }
