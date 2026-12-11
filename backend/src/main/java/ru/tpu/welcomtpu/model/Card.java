@@ -51,8 +51,11 @@ public class Card {
     @Column(name = "unique_hash", nullable = false, unique = true, length = 64)
     private String uniqueHash;
 
-    @Column(name = "created_by_user_id")
+    @Column(name = "created_by_user_id", updatable = false)
     private Long createdByUserId;
+
+    @Column(name = "created_by_username", updatable = false)
+    private String createdByUsername;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

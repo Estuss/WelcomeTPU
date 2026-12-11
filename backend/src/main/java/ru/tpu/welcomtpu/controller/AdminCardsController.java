@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import ru.tpu.welcomtpu.auth.JwtService.AuthUser;
 import ru.tpu.welcomtpu.dto.AdminCardDto;
 import ru.tpu.welcomtpu.dto.CardUpsertRequest;
 import ru.tpu.welcomtpu.model.*;
@@ -38,7 +39,8 @@ public class AdminCardsController {
      */
     @PostMapping
     @Transactional
-    public ResponseEntity<AdminCardDto> create(@RequestBody CardUpsertRequest req) {
+    public ResponseEntity<AdminCardDto> create(@RequestBody CardUpsertRequest req,
+                                               @RequestAttribute("auth.user") AuthUser creator) {
         String uniqueHash = computeHash(req);
         if (cardRepository.existsByUniqueHash(uniqueHash)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -46,6 +48,8 @@ public class AdminCardsController {
         }
 
         Card card = apply(new Card(), req);
+        card.setCreatedByUserId(creator.userId());
+        card.setCreatedByUsername(creator.username());
         card.setUniqueHash(uniqueHash);
         return ResponseEntity.created(URI.create("/api/v1/admin/cards/" + card.getId()))
                 .body(AdminCardDto.from(cardRepository.save(card)));

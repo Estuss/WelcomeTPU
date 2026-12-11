@@ -339,6 +339,9 @@ function AdminCardsPage() {
                 </div>
                 <h2 className="acard__title">{card.title}</h2>
                 <p className="acard__text">{card.content}</p>
+                <p className="acard__author">
+                  Автор: {card.created_by_username || (card.created_by_user_id != null ? `ID ${card.created_by_user_id}` : 'неизвестен')}
+                </p>
                 <div className="acard__actions">
                   <Link to={{ pathname: `/admin/cards/${card.id}`, search: listSearch }} state={{ card }} onClick={rememberScroll} className="btn btn--outline">Редактировать</Link>
                   <button className="btn btn--danger" disabled={changingVisibilityId === card.id} onClick={() => setCardToDelete(card)}>Удалить</button>

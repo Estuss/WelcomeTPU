@@ -192,7 +192,7 @@
 }
 
 .acard {
-  height: 174px;
+  min-height: 174px;
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -252,6 +252,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.acard__author { margin: 6px 0 10px; font-size: 13px; color: #555; overflow-wrap: anywhere; }
 .acard__actions { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .acard__actions .btn { width: 100%; min-width: 0; padding: 0 8px; }
 
