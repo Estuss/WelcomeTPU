@@ -24,10 +24,13 @@ function AdminLayout() {
 
   useEffect(() => {
     getMe()
-      .then(() => setStatus('ok'))
+      .then(user => {
+        if (user.is_admin === false) navigate('/admin/login?error=forbidden', { replace: true })
+        else setStatus('ok')
+      })
       .catch((e) => {
         if (e.status === 401 || e.status === 403) {
-          navigate('/admin/login', { replace: true })
+          navigate(e.status === 403 ? '/admin/login?error=forbidden' : '/admin/login', { replace: true })
         } else {
           setError(e.message)
           setStatus('error')

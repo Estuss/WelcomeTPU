@@ -45,9 +45,11 @@ public class AuthController {
     @GetMapping("/callback")
     public void callback(@RequestParam(required = false) String code,
                          @RequestParam(required = false) String state,
+                         @RequestHeader(name = "Accept", defaultValue = "") String accept,
                          HttpServletResponse response) throws java.io.IOException {
         if (!oauth.consumeState(state)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Невалидный state");
+            denyCallback(accept, response, "invalid_state", "Невалидный state");
+            return;
         }
         if (code == null || code.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Отсутствует параметр code");
@@ -56,8 +58,8 @@ public class AuthController {
         String accessToken = oauth.exchangeCodeForToken(code);
         TpuOAuthService.TpuUser user = oauth.checkToken(accessToken);
         if (!oauth.isAdmin(user.userId(), user.username())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Пользователь %d не входит в список администраторов приложения".formatted(user.userId()));
+            denyCallback(accept, response, "forbidden", "Недостаточно прав для входа в админ-панель");
+            return;
         }
 
         String token = jwt.issue(new JwtService.AuthUser(user.userId(), user.username(), true));
@@ -100,6 +102,18 @@ public class AuthController {
                 .build();
         response.addHeader("Set-Cookie", cookie.toString());
         response.setStatus(HttpServletResponse.SC_NO_CONTENT);
+    }
+
+    private void denyCallback(String accept, HttpServletResponse response, String reason, String message)
+            throws java.io.IOException {
+        // При навигации браузеру нужна страница входа. Для API сохраняем статус 403.
+        if (org.springframework.http.MediaType.parseMediaTypes(accept).stream()
+                .anyMatch(type -> "text".equals(type.getType()) && "html".equals(type.getSubtype())
+                        && type.getQualityValue() > 0)) {
+            response.sendRedirect("/admin/login?error=" + reason);
+            return;
+        }
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, message);
     }
 
     /** Текущий пользователь из cookie (используется и фильтром админ-эндпоинтов). */
