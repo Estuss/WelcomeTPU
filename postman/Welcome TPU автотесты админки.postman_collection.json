@@ -1,0 +1,1137 @@
+{
+  "info": {
+    "_postman_id": "f8cb09d1-4359-4a64-9816-cd66f5c3476a",
+    "name": "Welcome TPU автотесты админки",
+    "description": "Для полного прогона укажите adminToken в локальном окружении Postman. Без него запускаются папки «Вход» и «Доступ к карточкам и школам». Коллекция работает с пустыми списками.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "59436643",
+    "_collection_link": "https://go.postman.co/collection/59436643-f8cb09d1-4359-4a64-9816-cd66f5c3476a?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Вход",
+      "item": [
+        {
+          "name": "Ссылка для входа через ТПУ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "const url = pm.response.json().authorization_url;",
+                  "pm.test(\"Ссылка ведёт на OAuth ТПУ\", () => pm.expect(url).to.match(/^https:\\/\\/oauth\\.tpu\\.ru\\/authorize\\?/));",
+                  "pm.test(\"В ссылке есть state\", () => pm.expect(url).to.match(/[?&]state=[^&]+/));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Профиль без входа",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Профиль с недействительной cookie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token=invalid-test-cookie"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Возврат с авторизации без параметров",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/callback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "callback"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Доступ к карточкам и школам",
+      "item": [
+        {
+          "name": "Список карточек без входа",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/cards",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cards"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Список школ без входа",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/schools",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "schools"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Список карточек с недействительной cookie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token=invalid-test-cookie"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/cards",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cards"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создание карточки без входа",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/cards",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cards"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создание школы без входа",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/schools",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "schools"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Работа администратора",
+      "item": [
+        {
+          "name": "Профиль администратора",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const user = pm.response.json();",
+                  "pm.test(\"Пользователь имеет права администратора\", () => pm.expect(user.is_admin).to.equal(true));",
+                  "pm.test(\"Указано имя пользователя\", () => pm.expect(user.username).to.be.a(\"string\").and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Список школ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const page = pm.response.json();",
+                  "pm.test(\"Номер и размер страницы\", () => {",
+                  "    pm.expect(page.number).to.equal(0);",
+                  "    pm.expect(page.size).to.equal(5);",
+                  "});",
+                  "pm.test(\"Количество записей\", () => {",
+                  "    pm.expect(page.content).to.be.an(\"array\").with.length.at.most(page.size);",
+                  "    pm.expect(page.numberOfElements).to.equal(page.content.length);",
+                  "    pm.expect(page.totalElements).to.be.at.least(page.content.length);",
+                  "});",
+                  "pm.test(\"У каждой школы есть id и название\", () => {",
+                  "    for (const school of page.content) {",
+                  "        pm.expect(school.id).to.be.a(\"number\");",
+                  "        pm.expect(school.name).to.be.a(\"string\").and.not.empty;",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/schools?size=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "schools"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Список карточек",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const page = pm.response.json();",
+                  "pm.test(\"Номер и размер страницы\", () => {",
+                  "    pm.expect(page.number).to.equal(0);",
+                  "    pm.expect(page.size).to.equal(10);",
+                  "});",
+                  "pm.test(\"Количество записей\", () => {",
+                  "    pm.expect(page.content).to.be.an(\"array\").with.length.at.most(page.size);",
+                  "    pm.expect(page.numberOfElements).to.equal(page.content.length);",
+                  "    pm.expect(page.totalElements).to.be.at.least(page.content.length);",
+                  "});",
+                  "pm.test(\"У каждой карточки есть id, заголовок и тип\", () => {",
+                  "    for (const card of page.content) {",
+                  "        pm.expect(card.id).to.be.a(\"string\").and.not.empty;",
+                  "        pm.expect(card.title).to.be.a(\"string\");",
+                  "        pm.expect(card.type).to.be.a(\"string\").and.not.empty;",
+                  "    }",
+                  "    pm.expect(new Set(page.content.map(card => card.id)).size).to.equal(page.content.length);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/cards?size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Вторая страница карточек",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const page = pm.response.json();",
+                  "pm.test(\"Номер и размер страницы\", () => {",
+                  "    pm.expect(page.number).to.equal(1);",
+                  "    pm.expect(page.size).to.equal(3);",
+                  "});",
+                  "pm.test(\"Количество записей\", () => {",
+                  "    pm.expect(page.content).to.be.an(\"array\").with.length.at.most(page.size);",
+                  "    pm.expect(page.numberOfElements).to.equal(page.content.length);",
+                  "    pm.expect(page.totalElements).to.be.at.least(page.content.length);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/cards?page=1&size=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "3"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Опубликованные карточки",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const page = pm.response.json();",
+                  "pm.test(\"Номер и размер страницы\", () => {",
+                  "    pm.expect(page.number).to.equal(0);",
+                  "    pm.expect(page.size).to.equal(10);",
+                  "});",
+                  "pm.test(\"Количество записей\", () => {",
+                  "    pm.expect(page.content).to.be.an(\"array\").with.length.at.most(page.size);",
+                  "    pm.expect(page.numberOfElements).to.equal(page.content.length);",
+                  "    pm.expect(page.totalElements).to.be.at.least(page.content.length);",
+                  "});",
+                  "pm.test(\"Карточки соответствуют фильтру\", () => {",
+                  "    for (const card of page.content) {",
+                  "        pm.expect(card.published_at).to.be.a(\"string\").and.not.empty;",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/cards?size=10&published=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "published",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Черновики",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const page = pm.response.json();",
+                  "pm.test(\"Номер и размер страницы\", () => {",
+                  "    pm.expect(page.number).to.equal(0);",
+                  "    pm.expect(page.size).to.equal(10);",
+                  "});",
+                  "pm.test(\"Количество записей\", () => {",
+                  "    pm.expect(page.content).to.be.an(\"array\").with.length.at.most(page.size);",
+                  "    pm.expect(page.numberOfElements).to.equal(page.content.length);",
+                  "    pm.expect(page.totalElements).to.be.at.least(page.content.length);",
+                  "});",
+                  "pm.test(\"Карточки соответствуют фильтру\", () => {",
+                  "    for (const card of page.content) {",
+                  "        pm.expect(card.published_at).to.equal(null);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/cards?size=10&published=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "published",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Факты",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const page = pm.response.json();",
+                  "pm.test(\"Номер и размер страницы\", () => {",
+                  "    pm.expect(page.number).to.equal(0);",
+                  "    pm.expect(page.size).to.equal(10);",
+                  "});",
+                  "pm.test(\"Количество записей\", () => {",
+                  "    pm.expect(page.content).to.be.an(\"array\").with.length.at.most(page.size);",
+                  "    pm.expect(page.numberOfElements).to.equal(page.content.length);",
+                  "    pm.expect(page.totalElements).to.be.at.least(page.content.length);",
+                  "});",
+                  "pm.test(\"Карточки соответствуют фильтру\", () => {",
+                  "    for (const card of page.content) {",
+                  "        pm.expect(card.type).to.equal(\"FACT\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/cards?size=10&type=FACT",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "type",
+                  "value": "FACT"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Опубликованные мероприятия",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const page = pm.response.json();",
+                  "pm.test(\"Номер и размер страницы\", () => {",
+                  "    pm.expect(page.number).to.equal(0);",
+                  "    pm.expect(page.size).to.equal(10);",
+                  "});",
+                  "pm.test(\"Количество записей\", () => {",
+                  "    pm.expect(page.content).to.be.an(\"array\").with.length.at.most(page.size);",
+                  "    pm.expect(page.numberOfElements).to.equal(page.content.length);",
+                  "    pm.expect(page.totalElements).to.be.at.least(page.content.length);",
+                  "});",
+                  "pm.test(\"Карточки соответствуют фильтру\", () => {",
+                  "    for (const card of page.content) {",
+                  "        pm.expect(card.type).to.equal(\"EVENT\");",
+                  "        pm.expect(card.published_at).to.be.a(\"string\").and.not.empty;",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/cards?size=10&type=EVENT&published=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "type",
+                  "value": "EVENT"
+                },
+                {
+                  "key": "published",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Сначала новые карточки",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const page = pm.response.json();",
+                  "pm.test(\"Номер и размер страницы\", () => {",
+                  "    pm.expect(page.number).to.equal(0);",
+                  "    pm.expect(page.size).to.equal(10);",
+                  "});",
+                  "pm.test(\"Количество записей\", () => {",
+                  "    pm.expect(page.content).to.be.an(\"array\").with.length.at.most(page.size);",
+                  "    pm.expect(page.numberOfElements).to.equal(page.content.length);",
+                  "    pm.expect(page.totalElements).to.be.at.least(page.content.length);",
+                  "});",
+                  "pm.test(\"Порядок по дате создания\", () => {",
+                  "    const dates = page.content.map(card => Date.parse(card.created_at));",
+                  "    dates.forEach((date, i) => {",
+                  "        pm.expect(Number.isFinite(date)).to.equal(true);",
+                  "        if (i > 0) pm.expect(dates[i - 1]).to.be.at.least(date);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/cards?size=10&sort=created_at,desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "sort",
+                  "value": "created_at,desc"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Сначала старые карточки",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const page = pm.response.json();",
+                  "pm.test(\"Номер и размер страницы\", () => {",
+                  "    pm.expect(page.number).to.equal(0);",
+                  "    pm.expect(page.size).to.equal(10);",
+                  "});",
+                  "pm.test(\"Количество записей\", () => {",
+                  "    pm.expect(page.content).to.be.an(\"array\").with.length.at.most(page.size);",
+                  "    pm.expect(page.numberOfElements).to.equal(page.content.length);",
+                  "    pm.expect(page.totalElements).to.be.at.least(page.content.length);",
+                  "});",
+                  "pm.test(\"Порядок по дате создания\", () => {",
+                  "    const dates = page.content.map(card => Date.parse(card.created_at));",
+                  "    dates.forEach((date, i) => {",
+                  "        pm.expect(Number.isFinite(date)).to.equal(true);",
+                  "        if (i > 0) pm.expect(dates[i - 1]).to.be.at.most(date);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/cards?size=10&sort=created_at,asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "sort",
+                  "value": "created_at,asc"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Поиск по уникальной строке",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const page = pm.response.json();",
+                  "pm.test(\"Номер и размер страницы\", () => {",
+                  "    pm.expect(page.number).to.equal(0);",
+                  "    pm.expect(page.size).to.equal(5);",
+                  "});",
+                  "pm.test(\"Количество записей\", () => {",
+                  "    pm.expect(page.content).to.be.an(\"array\").with.length.at.most(page.size);",
+                  "    pm.expect(page.numberOfElements).to.equal(page.content.length);",
+                  "    pm.expect(page.totalElements).to.be.at.least(page.content.length);",
+                  "});",
+                  "pm.test(\"Совпадений нет\", () => pm.expect(page.totalElements).to.equal(0));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/cards?size=5&search={{$guid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "5"
+                },
+                {
+                  "key": "search",
+                  "value": "{{$guid}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ограничение размера страницы",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const page = pm.response.json();",
+                  "pm.test(\"Номер и размер страницы\", () => {",
+                  "    pm.expect(page.number).to.equal(0);",
+                  "    pm.expect(page.size).to.equal(100);",
+                  "});",
+                  "pm.test(\"Количество записей\", () => {",
+                  "    pm.expect(page.content).to.be.an(\"array\").with.length.at.most(page.size);",
+                  "    pm.expect(page.numberOfElements).to.equal(page.content.length);",
+                  "    pm.expect(page.totalElements).to.be.at.least(page.content.length);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/cards?size=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "101"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"adminToken\")) pm.execution.skipRequest();"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Ответ в формате JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://welcome-tpu.ru"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    }
+  ]
+}
