@@ -69,12 +69,19 @@ jobs:
           const crypto = require('node:crypto');
           const now = Math.floor(Date.now() / 1000);
           const encode = obj => Buffer.from(JSON.stringify(obj)).toString('base64url');
-          const payload = {sub: '1', username: 'ci-admin', is_admin: true, iat: now, exp: now + 600};
-          const body = encode({alg: 'HS256', typ: 'JWT'}) + '.' + encode(payload);
           const key = 'ci-only-test-key-not-for-production-1234567890'; // docker-compose.ci.yml
-          const signature = crypto.createHmac('sha256', key).update(body).digest('base64url');
+          function session(admin, expiry) {
+            const payload = {sub: admin ? '1' : '2', username: admin ? 'ci-admin' : 'ci-user', is_admin: admin, iat: now - 60, exp: expiry};
+            const body = encode({alg: 'HS256', typ: 'JWT'}) + '.' + encode(payload);
+            return body + '.' + crypto.createHmac('sha256', key).update(body).digest('base64url');
+          }
           fs.writeFileSync('reports/admin-env.json', JSON.stringify({values: [
-            {key: 'adminToken', value: body + '.' + signature, enabled: true}
+            {key: 'adminToken', value: session(true, now + 1200), enabled: true},
+            {key: 'userToken', value: session(false, now + 1200), enabled: true},
+            {key: 'expiredToken', value: session(true, now - 1), enabled: true},
+            {key: 'ciWrites', value: 'yes', enabled: true},
+            {key: 'runId', value: crypto.randomUUID(), enabled: true},
+            {key: 'baseUrl', value: 'http://localhost:8080', enabled: true}
           ]}), {mode: 0o600});
           JS
           newman run 'postman/Welcome TPU автотесты админки.postman_collection.json' \
@@ -119,6 +126,41 @@ jobs:
             --timeout-script 60000 \
             --timeout 300000
 
+      - name: Создать школу и карточки для проверок записи
+        if: ${{ !cancelled() && hashFiles('reports/admin-env.json') != '' }}
+        run: |
+          newman run 'postman/Welcome TPU проверки записи CI.postman_collection.json' --folder Создание \
+            -e reports/admin-env.json --export-environment reports/write-env.json \
+            -r cli,junit --reporter-junit-export reports/write-setup.xml --timeout-request 10000
+
+      - name: API-040. Сверить записи с PostgreSQL
+        if: ${{ !cancelled() && hashFiles('reports/write-env.json') != '' }}
+        run: |
+          run_id=$(node -p "require('./reports/write-env.json').values.find(v => v.key === 'runId').value")
+          rows=$(docker compose exec -T postgres psql -U welcomtpu -d welcomtpu -At -v ON_ERROR_STOP=1 -v run_id="$run_id" <<'SQL'
+          SELECT COUNT(DISTINCT c.type) FROM schools s JOIN cards c ON c.school_id = s.id
+          WHERE s.name = 'Школа ' || :'run_id' AND s.full_description = 'Описание школы'
+            AND c.content = 'Факт ' || :'run_id' AND c.type IN ('FACT','STORY','EVENT','STATISTIC');
+          SQL
+          )
+          test "$rows" = 4
+
+      - name: API-039. Перезапустить тестовый бэкенд
+        if: ${{ !cancelled() && hashFiles('reports/write-env.json') != '' }}
+        run: docker compose up -d --force-recreate --no-deps --wait --wait-timeout 180 backend
+
+      - name: Проверить сохранённые данные и валидацию
+        if: ${{ !cancelled() && hashFiles('reports/write-env.json') != '' }}
+        run: |
+          newman run 'postman/Welcome TPU проверки записи CI.postman_collection.json' --folder Проверки \
+            -e reports/write-env.json -r cli,junit --reporter-junit-export reports/write-tests.xml --timeout-request 10000
+
+      - name: Удалить тестовые записи и проверить результат
+        if: ${{ !cancelled() && hashFiles('reports/write-env.json') != '' }}
+        run: |
+          newman run 'postman/Welcome TPU проверки записи CI.postman_collection.json' --folder Удаление \
+            -e reports/write-env.json -r cli,junit --reporter-junit-export reports/write-cleanup.xml --timeout-request 10000
+
       - name: Собрать логи контейнеров
         if: always()
         run: |
@@ -133,6 +175,7 @@ jobs:
           path: |
             reports/api-tests.xml
             reports/admin-tests.xml
+            reports/write-*.xml
             reports/containers.log
           if-no-files-found: warn
           retention-days: 7
