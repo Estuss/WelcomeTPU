@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   api-tests:
@@ -58,9 +59,27 @@ jobs:
           );
           JS
 
+      - name: Настроить buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Сборка бэкенда с кэшем слоёв в GitHub Actions Cache:
+      # на эфемерных раннерах локальный кэш BuildKit не сохраняется,
+      # а GHA-кэш позволяет не качать зависимости Maven заново каждый прогон
+      # (и не упираться в лимиты Maven Central).
+      - name: Собрать образ бэкенда с кэшем
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/Dockerfile
+          push: false
+          load: true
+          tags: welcomtpu-backend:0.0.1-SNAPSHOT
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
       - name: Запустить тестовую базу и бэкенд
         run: |
-          docker compose up -d --build --wait --wait-timeout 180 postgres backend
+          docker compose up -d --wait --wait-timeout 180 postgres backend
 
       - name: Проверить вход и доступ к админке
         run: |
