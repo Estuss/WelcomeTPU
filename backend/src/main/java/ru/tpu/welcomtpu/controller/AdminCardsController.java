@@ -1,5 +1,6 @@
 package ru.tpu.welcomtpu.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -39,7 +40,7 @@ public class AdminCardsController {
      */
     @PostMapping
     @Transactional
-    public ResponseEntity<AdminCardDto> create(@RequestBody CardUpsertRequest req,
+    public ResponseEntity<AdminCardDto> create(@Valid @RequestBody CardUpsertRequest req,
                                                @RequestAttribute("auth.user") AuthUser creator) {
         String uniqueHash = computeHash(req);
         if (cardRepository.existsByUniqueHash(uniqueHash)) {
@@ -60,7 +61,7 @@ public class AdminCardsController {
      */
     @PutMapping("/{id}")
     @Transactional
-    public AdminCardDto update(@PathVariable UUID id, @RequestBody CardUpsertRequest req) {
+    public AdminCardDto update(@PathVariable UUID id, @Valid @RequestBody CardUpsertRequest req) {
         Card card = cardRepository.findById(id)
                 .orElseThrow(() -> notFound(id));
 
@@ -191,7 +192,7 @@ public class AdminCardsController {
                     q.setCard(card);
                     card.setQrDetails(q);
                 }
-                q.setTargetUrl(d.targetUrl());
+                q.setTargetUrl(requireValidHttpUrl(d.targetUrl(), "qr_details.target_url"));
                 q.setCaption(d.caption());
                 q.setSource(d.source());
             }
@@ -247,6 +248,22 @@ public class AdminCardsController {
     private Asset requireAsset(String assetId) {
         return assetRepository.findById(assetId)
                 .orElseThrow(() -> badRequest("Ассет с id=%s не найден".formatted(assetId)));
+    }
+
+    /** Проверяет, что строка — абсолютный http(s)-адрес, и возвращает её. */
+    private static String requireValidHttpUrl(String url, String field) {
+        java.net.URI uri;
+        try {
+            uri = new java.net.URI(url.trim());
+        } catch (java.net.URISyntaxException e) {
+            throw badRequest("%s должен быть корректным URL: '%s'".formatted(field, url));
+        }
+        String scheme = uri.getScheme();
+        if (scheme == null || uri.getHost() == null
+                || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))) {
+            throw badRequest("%s должен быть абсолютным http(s)-адресом: '%s'".formatted(field, url));
+        }
+        return url.trim();
     }
 
     /** Проверяет, что строка — валидный JSON, и возвращает её. */
