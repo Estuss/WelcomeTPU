@@ -9,13 +9,15 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-import ru.tpu.welcomtpu.service.AdminUserService;
 
 import java.io.IOException;
 
 /**
  * Защита /api/v1/admin/** : только с валидной JWT-cookie access_token.
  * 401 — нет/просрочен токен; 403 — токен валиден, но не админ.
+ * Права определяются клеймом JWT (токен выдаётся только админам в /auth/callback,
+ * где проверка идёт по env-спискам и таблице admins). Отзыв прав из таблицы
+ * действует со следующего входа (JWT живёт <= 1 часа).
  */
 @Component
 @Order(2)
@@ -23,7 +25,6 @@ import java.io.IOException;
 public class AdminAuthFilter extends OncePerRequestFilter {
 
     private final AuthController authController;
-    private final AdminUserService adminUsers;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -39,8 +40,7 @@ public class AdminAuthFilter extends OncePerRequestFilter {
                 response.sendError(HttpStatus.UNAUTHORIZED.value(), "Нет действительной сессии");
                 return;
             }
-            // live-проверка: отзыв прав действует сразу, не дожидаясь истечения JWT
-            if (isAdminPath && !adminUsers.isAdmin(user.get().userId(), user.get().username())) {
+            if (isAdminPath && !user.get().admin()) {
                 response.sendError(HttpStatus.FORBIDDEN.value(), "Доступ только для администраторов");
                 return;
             }

@@ -92,7 +92,7 @@ public class AuthController {
         return Map.of(
                 "user_id", user.userId(),
                 "username", user.username(),
-                "is_admin", adminUsers.isAdmin(user.userId(), user.username()));
+                "is_admin", user.admin());
     }
 
     /**

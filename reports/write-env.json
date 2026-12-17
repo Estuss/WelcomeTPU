@@ -1,0 +1,64 @@
+{
+  "id": "e8879439-e022-4951-9fa5-35cfb4a5512e",
+  "values": [
+    {
+      "type": "any",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwidXNlcm5hbWUiOiJjaS1hZG1pbiIsImlzX2FkbWluIjp0cnVlLCJpYXQiOjE3OTc1MzI0MzksImV4cCI6MTc5NzUzMzY5OX0.QJJVbqeQoW9eGA-JWg8uUsfhpgahFTNwwxz4t3w_cko",
+      "key": "adminToken"
+    },
+    {
+      "type": "any",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwidXNlcm5hbWUiOiJjaS11c2VyIiwiaXNfYWRtaW4iOmZhbHNlLCJpYXQiOjE3OTc1MzI0MzksImV4cCI6MTc5NzUzMzY5OX0.qEcNi9hV_WsobzgmwpHBFwlFW2-m6I4SxG3cN1imBQw",
+      "key": "userToken"
+    },
+    {
+      "type": "any",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwidXNlcm5hbWUiOiJjaS1hZG1pbiIsImlzX2FkbWluIjp0cnVlLCJpYXQiOjE3OTc1MzI0MzksImV4cCI6MTc5NzUzMjQ5OH0.5G1FbDd6uMJjSEPB7n1a0EgB3ipfewyCLuTcSjm4800",
+      "key": "expiredToken"
+    },
+    {
+      "type": "any",
+      "value": "yes",
+      "key": "ciWrites"
+    },
+    {
+      "type": "any",
+      "value": "05d3d694-31c5-4c15-a2c3-231ea93ec817",
+      "key": "runId"
+    },
+    {
+      "type": "any",
+      "value": "http://localhost:8080",
+      "key": "baseUrl"
+    },
+    {
+      "type": "any",
+      "value": 15,
+      "key": "schoolId"
+    },
+    {
+      "type": "any",
+      "value": "a6bcafa5-d1a1-475a-aa5e-8cd897defb02",
+      "key": "FACTId"
+    },
+    {
+      "type": "any",
+      "value": "5d916ec6-37bd-4208-b2f9-593ad339dd94",
+      "key": "STORYId"
+    },
+    {
+      "type": "any",
+      "value": "4a4ce5ae-5470-4a70-b83a-688e8693f85b",
+      "key": "EVENTId"
+    },
+    {
+      "type": "any",
+      "value": "514c6dc1-f499-42ed-8555-63a4381df0c9",
+      "key": "STATISTICId"
+    }
+  ],
+  "name": "environment",
+  "_postman_variable_scope": "environment",
+  "_postman_exported_at": "2026-12-17T18:36:52.247Z",
+  "_postman_exported_using": "Newman/6.2.1"
+}
