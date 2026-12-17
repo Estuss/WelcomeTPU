@@ -40,7 +40,7 @@ public class AdminQuizzesController {
         }
     }
 
-    public record UpsertRequest(@NotBlank String title, @NotBlank String payload) {
+    public record UpsertRequest(@NotBlank String title, Object payload) {
     }
 
     @GetMapping
@@ -52,7 +52,7 @@ public class AdminQuizzesController {
     @PostMapping
     @Transactional
     public ResponseEntity<QuizDto> create(@RequestBody UpsertRequest req) {
-        String payload = quizService.validatePayload(req.payload());
+        String payload = quizService.normalizePayload(req.payload());
         Quiz saved = quizRepository.save(Quiz.builder()
                 .title(req.title().trim())
                 .payload(payload)
@@ -67,7 +67,7 @@ public class AdminQuizzesController {
         Quiz quiz = quizRepository.findById(id)
                 .orElseThrow(() -> notFound(id));
         quiz.setTitle(req.title().trim());
-        quiz.setPayload(quizService.validatePayload(req.payload()));
+        quiz.setPayload(quizService.normalizePayload(req.payload()));
         return QuizDto.from(quizRepository.save(quiz));
     }
 

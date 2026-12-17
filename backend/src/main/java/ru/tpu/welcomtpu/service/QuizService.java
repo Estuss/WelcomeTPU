@@ -36,9 +36,36 @@ public class QuizService {
             new com.fasterxml.jackson.databind.ObjectMapper();
 
     private final SchoolRepository schoolRepository;
+    private final tools.jackson.databind.ObjectMapper mapper;
 
-    public QuizService(SchoolRepository schoolRepository) {
+    public QuizService(SchoolRepository schoolRepository, tools.jackson.databind.ObjectMapper mapper) {
         this.schoolRepository = schoolRepository;
+        this.mapper = mapper;
+    }
+
+    /**
+     * Приводит payload из запроса к строке JSON: объект сериализуется,
+     * JSON-строка (двойное кодирование) разворачивается. Затем валидируется.
+     */
+    public String normalizePayload(Object rawPayload) {
+        if (rawPayload == null) {
+            throw badRequest("payload обязателен");
+        }
+        String json;
+        try {
+            json = mapper.writeValueAsString(rawPayload);
+        } catch (Exception e) {
+            throw badRequest("payload должен быть валидным JSON");
+        }
+        try {
+            JsonNode n = JSON.readTree(json);
+            if (n.isTextual()) { // payload пришёл строкой — разворачиваем
+                json = n.textValue();
+            }
+        } catch (Exception ignored) {
+            // не должен произойти: json только что сгенерирован маппером
+        }
+        return validatePayload(json);
     }
 
     /** Проверяет структуру payload, возвращает его как есть. 400 при ошибке. */
