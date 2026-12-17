@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -114,6 +115,26 @@ public class AssetService {
         }
         BufferedImage image = decode(readOriginalFile(asset));
         generateThumbnail(asset, image);
+    }
+
+    /** Догенерирует миниатюры для старых ассетов. Идемпотентно. */
+    @Transactional
+    public Map<String, Integer> backfillThumbnails() {
+        List<Asset> pending = assetRepository.findAll().stream()
+                .filter(a -> a.getThumbUrl() == null)
+                .toList();
+        int updated = 0;
+        int failed = 0;
+        for (Asset asset : pending) {
+            try {
+                generateThumbnail(asset);
+                updated++;
+            } catch (ResponseStatusException e) {
+                // файл ассета потерян или битый — пропускаем, остальное продолжает генерироваться
+                failed++;
+            }
+        }
+        return Map.of("updated", updated, "failed", failed);
     }
 
     private void generateThumbnail(Asset asset, BufferedImage image) {

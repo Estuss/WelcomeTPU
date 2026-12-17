@@ -44,21 +44,7 @@ public class AdminAssetsController {
     @ResponseStatus(HttpStatus.OK)
     @Transactional
     public Map<String, Integer> backfillThumbnails() {
-        List<Asset> pending = assetRepository.findAll().stream()
-                .filter(a -> a.getThumbUrl() == null)
-                .toList();
-        int updated = 0;
-        int failed = 0;
-        for (Asset asset : pending) {
-            try {
-                assetService.generateThumbnail(asset);
-                updated++;
-            } catch (ResponseStatusException e) {
-                // файл ассета потерян или битый — пропускаем, остальное продолжает генерироваться
-                failed++;
-            }
-        }
-        return Map.of("updated", updated, "failed", failed);
+        return assetService.backfillThumbnails();
     }
 
     /** DELETE — удалить ассет, если он нигде не используется. 204, 404, 409. */

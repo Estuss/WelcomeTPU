@@ -46,21 +46,23 @@ public class CardRevisionService {
                     .changedByUsername(actor != null ? actor.username() : null)
                     .snapshot(mapper.writeValueAsString(AdminCardDto.from(card)))
                     .build());
-            prune();
+            enforceCap();
         } catch (Exception e) {
             throw new IllegalStateException("Не удалось записать историю карточки", e);
         }
     }
 
-    /** Delete oldest revisions beyond the global cap. */
-    private void prune() {
+    /** Delete oldest revisions beyond the global cap. Returns deleted count. */
+    public long enforceCap() {
         if (maxRevisions <= 0) {
-            return;
+            return 0;
         }
         long total = repository.count();
         if (total > maxRevisions) {
             List<Long> oldest = repository.findOldestIds(total - maxRevisions);
             repository.deleteAllByIdInBatch(oldest);
+            return oldest.size();
         }
+        return 0;
     }
 }
