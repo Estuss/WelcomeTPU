@@ -89,10 +89,12 @@ public class AuthController {
         JwtService.AuthUser user = currentUser(request)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED,
                         "Нет действительной сессии"));
-        return Map.of(
-                "user_id", user.userId(),
-                "username", user.username(),
-                "is_admin", user.admin());
+        // Map.of падает NPE на null-значениях (например, токен без клейма username)
+        java.util.Map<String, Object> me = new java.util.HashMap<>();
+        me.put("user_id", user.userId());
+        me.put("username", user.username());
+        me.put("is_admin", user.admin());
+        return me;
     }
 
     /**
