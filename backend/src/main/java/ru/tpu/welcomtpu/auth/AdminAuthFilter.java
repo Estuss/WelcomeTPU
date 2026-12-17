@@ -17,7 +17,7 @@ import java.io.IOException;
  * 401 — нет/просрочен токен; 403 — токен валиден, но не админ.
  */
 @Component
-@Order(1)
+@Order(2)
 @RequiredArgsConstructor
 public class AdminAuthFilter extends OncePerRequestFilter {
 
