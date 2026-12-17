@@ -9,6 +9,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import ru.tpu.welcomtpu.service.AdminUserService;
 
 import java.io.IOException;
 
@@ -22,6 +23,7 @@ import java.io.IOException;
 public class AdminAuthFilter extends OncePerRequestFilter {
 
     private final AuthController authController;
+    private final AdminUserService adminUsers;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -37,7 +39,8 @@ public class AdminAuthFilter extends OncePerRequestFilter {
                 response.sendError(HttpStatus.UNAUTHORIZED.value(), "Нет действительной сессии");
                 return;
             }
-            if (isAdminPath && !user.get().admin()) {
+            // live-проверка: отзыв прав действует сразу, не дожидаясь истечения JWT
+            if (isAdminPath && !adminUsers.isAdmin(user.get().userId(), user.get().username())) {
                 response.sendError(HttpStatus.FORBIDDEN.value(), "Доступ только для администраторов");
                 return;
             }
