@@ -39,6 +39,10 @@ public record CardUpsertRequest(
         @JsonProperty("published_at")
         Instant publishedAt,
 
+        /** Планирование публикации: показывать публично начиная с этого времени (null — сразу). */
+        @JsonProperty("publish_at")
+        Instant publishAt,
+
         @Valid
         CardDto.EventDetailsDto eventDetails,
 

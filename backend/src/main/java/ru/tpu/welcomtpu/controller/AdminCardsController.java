@@ -137,6 +137,7 @@ public class AdminCardsController {
         card.setContent(req.content());
         card.setContentFormat(req.parsedContentFormat());
         card.setPublishedAt(req.publishedAt());
+        card.setPublishAt(req.publishAt());
 
         // детали: обновляем существующие in-place (к cascading replace @MapsId-сущностей
         // Hibernate некорректно применяет orphanRemoval), создаём только при отсутствии

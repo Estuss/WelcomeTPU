@@ -41,7 +41,7 @@ public interface CardRepository extends JpaRepository<Card, UUID> {
     void unsetSchool(@Param("schoolId") Long schoolId);
 
     /**
-     * Публичная подборка: только опубликованные карточки.
+     * Публичная подборка: только опубликованные (и уже наступившее время publish_at).
      * schoolId == null -> карточки "ТПУ в целом" (school_id IS NULL).
      * type == null -> все типы.
      * Порядок: md5(id::text || '-' || seed) — детерминированное перемешивание по seed.
@@ -49,6 +49,7 @@ public interface CardRepository extends JpaRepository<Card, UUID> {
     @Query(value = """
             select * from cards c
             where c.published_at is not null
+              and (c.publish_at is null or c.publish_at <= now())
               and (cast(:type as varchar) is null or c.type = :type)
               and ((:schoolId is null and c.school_id is null) or c.school_id = :schoolId)
             order by md5(c.id::text || '-' || :seed)
@@ -56,6 +57,7 @@ public interface CardRepository extends JpaRepository<Card, UUID> {
             countQuery = """
             select count(*) from cards c
             where c.published_at is not null
+              and (c.publish_at is null or c.publish_at <= now())
               and (cast(:type as varchar) is null or c.type = :type)
               and ((:schoolId is null and c.school_id is null) or c.school_id = :schoolId)
             """,

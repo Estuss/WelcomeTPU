@@ -15,6 +15,7 @@ import ru.tpu.welcomtpu.model.Card;
 import ru.tpu.welcomtpu.repository.CardRepository;
 
 import java.util.Arrays;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -73,13 +74,15 @@ public class CardsController {
     }
 
     /**
-     * GET /api/v1/cards/{id} — одна опубликованная карточка, 404 иначе.
+     * GET /api/v1/cards/{id} — одна опубликованная (и уже наступившее время
+     * publish_at) карточка, 404 иначе.
      */
     @GetMapping("/{id}")
     @Transactional(readOnly = true)
     public CardDto get(@PathVariable UUID id) {
         Card card = cardRepository.findById(id)
                 .filter(c -> c.getPublishedAt() != null)
+                .filter(c -> c.getPublishAt() == null || !c.getPublishAt().isAfter(Instant.now()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Карточка с id=%s не найдена".formatted(id)));
         return CardMapper.toDto(card);

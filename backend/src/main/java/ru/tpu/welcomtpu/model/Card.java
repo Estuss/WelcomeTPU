@@ -47,6 +47,10 @@ public class Card {
     @Column(name = "published_at")
     private Instant publishedAt;
 
+    /** Показывать публично начиная с этого времени; null - сразу после публикации. */
+    @Column(name = "publish_at")
+    private Instant publishAt;
+
     /** sha256 от type, school_id, title, content. */
     @Column(name = "unique_hash", nullable = false, unique = true, length = 64)
     private String uniqueHash;
