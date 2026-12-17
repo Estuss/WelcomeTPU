@@ -9,9 +9,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import ru.tpu.welcomtpu.auth.JwtService.AuthUser;
 import ru.tpu.welcomtpu.dto.AdminCardDto;
+import ru.tpu.welcomtpu.dto.CardRevisionDto;
 import ru.tpu.welcomtpu.dto.CardUpsertRequest;
 import ru.tpu.welcomtpu.model.*;
 import ru.tpu.welcomtpu.repository.*;
+import ru.tpu.welcomtpu.service.CardRevisionService;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -20,7 +22,6 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
-
 /**
  * CRUD карточек для админов: POST / PUT / DELETE /api/v1/admin/cards.
  * Поддерживает все типы, включая новый QR.
@@ -33,6 +34,8 @@ public class AdminCardsController {
     private final CardRepository cardRepository;
     private final SchoolRepository schoolRepository;
     private final AssetRepository assetRepository;
+    private final CardRevisionService revisionService;
+    private final CardRevisionRepository revisionRepository;
 
     /**
      * POST /api/v1/admin/cards — создать карточку.
@@ -51,9 +54,13 @@ public class AdminCardsController {
         Card card = apply(new Card(), req);
         card.setCreatedByUserId(creator.userId());
         card.setCreatedByUsername(creator.username());
+        card.setUpdatedByUserId(creator.userId());
+        card.setUpdatedByUsername(creator.username());
         card.setUniqueHash(uniqueHash);
+        card = cardRepository.save(card);
+        revisionService.record(card, CardRevisionService.CREATE, creator);
         return ResponseEntity.created(URI.create("/api/v1/admin/cards/" + card.getId()))
-                .body(AdminCardDto.from(cardRepository.save(card)));
+                .body(AdminCardDto.from(card));
     }
 
     /**
@@ -61,7 +68,8 @@ public class AdminCardsController {
      */
     @PutMapping("/{id}")
     @Transactional
-    public AdminCardDto update(@PathVariable UUID id, @Valid @RequestBody CardUpsertRequest req) {
+    public AdminCardDto update(@PathVariable UUID id, @Valid @RequestBody CardUpsertRequest req,
+                               @RequestAttribute("auth.user") AuthUser actor) {
         Card card = cardRepository.findById(id)
                 .orElseThrow(() -> notFound(id));
 
@@ -73,9 +81,18 @@ public class AdminCardsController {
                             "Карточка с таким содержимым уже существует (id=%s)".formatted(other.getId()));
                 });
 
+        // переход статуса публикации определяет action для истории
+        boolean wasPublished = card.getPublishedAt() != null;
         apply(card, req);
         card.setUniqueHash(uniqueHash);
-        return AdminCardDto.from(cardRepository.save(card));
+        card.setUpdatedByUserId(actor.userId());
+        card.setUpdatedByUsername(actor.username());
+        card = cardRepository.save(card);
+        String action = !wasPublished && card.getPublishedAt() != null ? CardRevisionService.PUBLISH
+                : wasPublished && card.getPublishedAt() == null ? CardRevisionService.UNPUBLISH
+                : CardRevisionService.UPDATE;
+        revisionService.record(card, action, actor);
+        return AdminCardDto.from(card);
     }
 
     /**
@@ -83,11 +100,28 @@ public class AdminCardsController {
      */
     @DeleteMapping("/{id}")
     @Transactional
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+    public ResponseEntity<Void> delete(@PathVariable UUID id,
+                                       @RequestAttribute("auth.user") AuthUser actor) {
         Card card = cardRepository.findById(id)
                 .orElseThrow(() -> notFound(id));
+        revisionService.record(card, CardRevisionService.DELETE, actor);
         cardRepository.delete(card);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * GET /api/v1/admin/cards/{id}/history — история изменений карточки,
+     * новые сверху. Снимок (snapshot) — полное состояние карточки после действия.
+     */
+    @GetMapping("/{id}/history")
+    @Transactional(readOnly = true)
+    public List<CardRevisionDto> history(@PathVariable UUID id) {
+        if (!cardRepository.existsById(id)) {
+            throw notFound(id);
+        }
+        return revisionRepository.findByCardIdOrderByCreatedAtDescIdDesc(id).stream()
+                .map(CardRevisionDto::from)
+                .toList();
     }
 
     // ---------------------------------------------------------------------

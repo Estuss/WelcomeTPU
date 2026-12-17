@@ -57,6 +57,12 @@ public class Card {
     @Column(name = "created_by_username", updatable = false)
     private String createdByUsername;
 
+    @Column(name = "updated_by_user_id")
+    private Long updatedByUserId;
+
+    @Column(name = "updated_by_username")
+    private String updatedByUsername;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

@@ -7,12 +7,14 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+import ru.tpu.welcomtpu.auth.JwtService;
 import ru.tpu.welcomtpu.dto.AssetDto;
 import ru.tpu.welcomtpu.model.Asset;
 import ru.tpu.welcomtpu.model.Card;
 import ru.tpu.welcomtpu.model.CardAsset;
 import ru.tpu.welcomtpu.repository.AssetRepository;
 import ru.tpu.welcomtpu.repository.CardRepository;
+import ru.tpu.welcomtpu.service.CardRevisionService;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -44,6 +46,7 @@ public class CardImagesController {
 
     private final CardRepository cardRepository;
     private final AssetRepository assetRepository;
+    private final CardRevisionService revisionService;
 
     /**
      * POST — загрузить картинку и привязать к карточке. 201 Created.
@@ -52,7 +55,8 @@ public class CardImagesController {
     @Transactional
     public AssetDto upload(@PathVariable UUID cardId,
                            @RequestParam("file") MultipartFile file,
-                           @RequestParam(name = "alt_text", required = false) String altText) {
+                           @RequestParam(name = "alt_text", required = false) String altText,
+                           @RequestAttribute("auth.user") JwtService.AuthUser actor) {
         Card card = cardRepository.findById(cardId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Карточка с id=%s не найдена".formatted(cardId)));
@@ -125,6 +129,7 @@ public class CardImagesController {
         if (!attached) {
             card.getCardAssets().add(CardAsset.builder().card(card).asset(asset).build());
             cardRepository.save(card);
+            revisionService.record(card, CardRevisionService.ATTACH_IMAGE, actor);
         }
         return AssetDto.from(asset);
     }
@@ -134,7 +139,8 @@ public class CardImagesController {
      */
     @DeleteMapping("/{assetId}")
     @Transactional
-    public ResponseEntity<Void> delete(@PathVariable UUID cardId, @PathVariable String assetId) {
+    public ResponseEntity<Void> delete(@PathVariable UUID cardId, @PathVariable String assetId,
+                                       @RequestAttribute("auth.user") JwtService.AuthUser actor) {
         Card card = cardRepository.findById(cardId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Карточка с id=%s не найдена".formatted(cardId)));
@@ -145,6 +151,7 @@ public class CardImagesController {
                     "Изображение %s не привязано к карточке %s".formatted(assetId, cardId));
         }
         cardRepository.save(card);
+        revisionService.record(card, CardRevisionService.DETACH_IMAGE, actor);
         return ResponseEntity.noContent().build();
     }
 
