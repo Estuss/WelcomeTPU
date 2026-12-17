@@ -35,6 +35,8 @@ services:
       # TODO: заменить на none + Flyway-миграции
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      # structured (JSON) logs to stdout for docker log parsing
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
       # секреты OAuth монтируются томом, путь импорта переопределяем
       SPRING_CONFIG_IMPORT: optional:file:/opt/secret/backend-oauth.properties
     volumes:
