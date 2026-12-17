@@ -13,6 +13,7 @@ import ru.tpu.welcomtpu.dto.CardRevisionDto;
 import ru.tpu.welcomtpu.dto.CardUpsertRequest;
 import ru.tpu.welcomtpu.model.*;
 import ru.tpu.welcomtpu.repository.*;
+import ru.tpu.welcomtpu.service.AssistantService;
 import ru.tpu.welcomtpu.service.CardRevisionService;
 
 import java.net.URI;
@@ -37,6 +38,7 @@ public class AdminCardsController {
     private final TagRepository tagRepository;
     private final CardRevisionService revisionService;
     private final CardRevisionRepository revisionRepository;
+    private final AssistantService assistant;
 
     /**
      * POST /api/v1/admin/cards — создать карточку.
@@ -60,6 +62,9 @@ public class AdminCardsController {
         card.setUniqueHash(uniqueHash);
         card = cardRepository.save(card);
         revisionService.record(card, CardRevisionService.CREATE, creator);
+        if (card.getPublishedAt() != null) {
+            assistant.scheduleCardIndex(card.getId());
+        }
         return ResponseEntity.created(URI.create("/api/v1/admin/cards/" + card.getId()))
                 .body(AdminCardDto.from(card));
     }
@@ -93,6 +98,11 @@ public class AdminCardsController {
                 : wasPublished && card.getPublishedAt() == null ? CardRevisionService.UNPUBLISH
                 : CardRevisionService.UPDATE;
         revisionService.record(card, action, actor);
+        if (card.getPublishedAt() != null) {
+            assistant.scheduleCardIndex(card.getId());
+        } else {
+            assistant.removeCard(card.getId());
+        }
         return AdminCardDto.from(card);
     }
 
@@ -107,6 +117,7 @@ public class AdminCardsController {
                 .orElseThrow(() -> notFound(id));
         revisionService.record(card, CardRevisionService.DELETE, actor);
         cardRepository.delete(card);
+        assistant.removeCard(id);
         return ResponseEntity.noContent().build();
     }
 

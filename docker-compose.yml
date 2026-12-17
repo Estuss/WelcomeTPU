@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: docker.io/library/postgres:16-alpine
+    image: docker.io/pgvector/pgvector:pg16
     container_name: welcomtpu-postgres
     environment:
       POSTGRES_DB: welcomtpu
@@ -37,6 +37,12 @@ services:
       SPRING_DOCKER_COMPOSE_ENABLED: "false"
       # structured (JSON) logs to stdout for docker log parsing
       LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
+      # RAG assistant (off by default; see application.properties ai.*)
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com/v1}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_CHAT_MODEL: ${AI_CHAT_MODEL:-gpt-4o-mini}
+      AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-text-embedding-3-small}
       # секреты OAuth монтируются томом, путь импорта переопределяем
       SPRING_CONFIG_IMPORT: optional:file:/opt/secret/backend-oauth.properties
     volumes:

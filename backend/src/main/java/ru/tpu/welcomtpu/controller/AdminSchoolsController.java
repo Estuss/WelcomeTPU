@@ -13,6 +13,7 @@ import ru.tpu.welcomtpu.dto.SchoolDto;
 import ru.tpu.welcomtpu.model.School;
 import ru.tpu.welcomtpu.repository.CardRepository;
 import ru.tpu.welcomtpu.repository.SchoolRepository;
+import ru.tpu.welcomtpu.service.AssistantService;
 
 import java.net.URI;
 
@@ -28,6 +29,7 @@ public class AdminSchoolsController {
 
     private final SchoolRepository schoolRepository;
     private final CardRepository cardRepository;
+    private final AssistantService assistant;
 
     /**
      * GET /api/v1/admin/schools — все поля, включая full_description и метки времени.
@@ -56,6 +58,7 @@ public class AdminSchoolsController {
         School school = new School();
         apply(school, req);
         School saved = schoolRepository.save(school);
+        assistant.scheduleSchoolIndex(saved.getId());
         return ResponseEntity.created(URI.create("/api/v1/admin/schools/" + saved.getId()))
                 .body(SchoolDto.from(saved));
     }
@@ -76,7 +79,9 @@ public class AdminSchoolsController {
                             "Школа с названием '%s' уже существует (id=%d)".formatted(other.getName(), other.getId()));
                 });
         apply(school, req);
-        return SchoolDto.from(schoolRepository.save(school));
+        School saved = schoolRepository.save(school);
+        assistant.scheduleSchoolIndex(saved.getId());
+        return SchoolDto.from(saved);
     }
 
     /**
@@ -89,6 +94,7 @@ public class AdminSchoolsController {
                 .orElseThrow(() -> notFound(id));
         cardRepository.unsetSchool(id);
         schoolRepository.delete(school);
+        assistant.removeSchool(id);
         return ResponseEntity.noContent().build();
     }
 

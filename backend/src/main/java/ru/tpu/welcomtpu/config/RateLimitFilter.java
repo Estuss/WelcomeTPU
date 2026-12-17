@@ -31,9 +31,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private boolean enabled;
     @Value("${security.rate-limit.requests-per-minute:120}")
     private int requestsPerMinute;
+    /** Строгий лимит для LLM-эндпоинтов (дорогой вызов модели). */
+    @Value("${security.rate-limit.assistant-per-minute:10}")
+    private int assistantPerMinute;
 
     /** ip -> counter with window start (epoch minute). */
     private final ConcurrentHashMap<String, Window> buckets = new ConcurrentHashMap<>();
+    /** Отдельное окно для /api/v1/assistant/**. */
+    private final ConcurrentHashMap<String, Window> assistantBuckets = new ConcurrentHashMap<>();
 
     private record Window(long minute, AtomicInteger count) {}
 
@@ -53,9 +58,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
         long minute = System.currentTimeMillis() / 60_000;
-        Window window = buckets.compute(clientIp(request), (ip, w) ->
+        boolean assistant = request.getRequestURI().startsWith("/api/v1/assistant");
+        var store = assistant ? assistantBuckets : buckets;
+        int limit = assistant ? assistantPerMinute : requestsPerMinute;
+        Window window = store.compute(clientIp(request), (ip, w) ->
                 w == null || w.minute() != minute ? new Window(minute, new AtomicInteger()) : w);
-        if (window.count().incrementAndGet() > requestsPerMinute) {
+        if (window.count().incrementAndGet() > limit) {
             response.setHeader(HttpHeaders.RETRY_AFTER, "60");
             response.sendError(429, "Слишком много запросов, попробуйте позже");
             return;

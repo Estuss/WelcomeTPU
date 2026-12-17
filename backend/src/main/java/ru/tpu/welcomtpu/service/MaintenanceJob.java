@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.tpu.welcomtpu.model.Asset;
 import ru.tpu.welcomtpu.repository.AssetRepository;
+import ru.tpu.welcomtpu.repository.KnowledgeRepository;
 import ru.tpu.welcomtpu.repository.TagRepository;
 
 import java.nio.file.Files;
@@ -52,6 +53,8 @@ public class MaintenanceJob {
     private final TagRepository tagRepository;
     private final AssetRepository assetRepository;
     private final AssetService assetService;
+    private final AssistantService assistantService;
+    private final KnowledgeRepository knowledge;
     private final JdbcTemplate jdbcTemplate;
 
     @Value("${uploads.dir:uploads}")
@@ -72,6 +75,14 @@ public class MaintenanceJob {
         log.info("nightly cleanup: history -{}, orphan hashtags -{}, assets marked {} restored {} deleted {}, thumbnails +{}/-{}, files -{}",
                 revisionsDeleted, tagsDeleted, orphanAssets[0], orphanAssets[1], orphanAssets[2],
                 thumbs.get("updated"), thumbs.get("failed"), filesDeleted);
+
+        // RAG-индекс: доиндексация пропущенного (сбой эмбеддинга при сохранении) + чистка висящих записей
+        long[] backfill = assistantService.backfill();
+        int staleKnowledge = knowledge.deleteStale();
+        if (backfill[0] > 0 || backfill[1] > 0 || staleKnowledge > 0) {
+            log.info("nightly ai-knowledge: indexed {}, errors {}, stale removed {}",
+                    backfill[0], backfill[1], staleKnowledge);
+        }
     }
 
     /**
