@@ -39,6 +39,7 @@ public class AdminCardsListController {
             @RequestParam(required = false) String type,
             @RequestParam(required = false) Boolean published,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) String tag,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "created_at,desc") String sort
@@ -49,7 +50,8 @@ public class AdminCardsListController {
 
         return cardRepository
                 .findForAdmin(cardType, schoolId, published,
-                        search != null && !search.isBlank() ? search.trim() : null, pageable)
+                        search != null && !search.isBlank() ? search.trim() : null,
+                        tag != null && !tag.isBlank() ? tag.trim() : null, pageable)
                 .map(AdminCardDto::from);
     }
 

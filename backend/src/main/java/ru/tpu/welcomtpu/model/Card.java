@@ -79,6 +79,13 @@ public class Card {
     @Builder.Default
     private List<CardSource> sources = new ArrayList<>();
 
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "card_tags",
+            joinColumns = @JoinColumn(name = "card_id"),
+            inverseJoinColumns = @JoinColumn(name = "tag_id"))
+    @Builder.Default
+    private java.util.Set<Tag> tags = new java.util.LinkedHashSet<>();
+
     @OneToMany(mappedBy = "card", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<CardAsset> cardAssets = new ArrayList<>();

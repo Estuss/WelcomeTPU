@@ -28,11 +28,13 @@ public interface CardRepository extends JpaRepository<Card, UUID> {
                                    or (:published = false and c.publishedAt is null))
               and (:search is null or lower(c.title) like lower(concat('%', cast(:search as string), '%'))
                                    or lower(c.content) like lower(concat('%', cast(:search as string), '%')))
+              and (:tag is null or exists (select t from c.tags t where lower(t.name) = lower(cast(:tag as string))))
             """)
     Page<Card> findForAdmin(@Param("type") CardType type,
                             @Param("schoolId") Long schoolId,
                             @Param("published") Boolean published,
                             @Param("search") String search,
+                            @Param("tag") String tag,
                             Pageable pageable);
 
     /** При удалении школы карточки остаются как «ТПУ в целом». */

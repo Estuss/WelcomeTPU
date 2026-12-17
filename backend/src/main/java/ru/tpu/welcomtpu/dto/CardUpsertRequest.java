@@ -67,6 +67,10 @@ public record CardUpsertRequest(
 
         List<SourceRequest> sources,
 
+        /** Теги для группировки (админские), заменяются целиком при каждом сохранении. */
+        @Size(max = 20)
+        List<String> tags,
+
         /** id существующих ассетов (sha256). */
         @JsonProperty("image_ids")
         List<String> imageIds

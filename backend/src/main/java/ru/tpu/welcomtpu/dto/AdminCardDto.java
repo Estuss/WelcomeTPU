@@ -2,6 +2,7 @@ package ru.tpu.welcomtpu.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import ru.tpu.welcomtpu.model.Card;
+import ru.tpu.welcomtpu.model.Tag;
 
 import java.time.Instant;
 import java.util.List;
@@ -28,6 +29,7 @@ public record AdminCardDto(
         @JsonProperty("updated_at") Instant updatedAt,
         List<CardDto.SourceDto> sources,
         List<AssetRefDto> images,
+        List<String> tags,
         @JsonProperty("event_details") CardDto.EventDetailsDto eventDetails,
         @JsonProperty("statistic_details") CardDto.StatisticDetailsDto statisticDetails,
         @JsonProperty("person_details") CardDto.PersonDetailsDto personDetails,
@@ -54,6 +56,7 @@ public record AdminCardDto(
                 c.getUpdatedAt(),
                 c.getSources().stream().map(CardDto.SourceDto::from).toList(),
                 c.getCardAssets().stream().map(ca -> AssetRefDto.from(ca.getAsset())).toList(),
+                c.getTags().stream().map(Tag::getName).toList(),
                 CardDto.EventDetailsDto.from(c.getEventDetails()),
                 CardDto.StatisticDetailsDto.from(c.getStatisticDetails()),
                 CardDto.PersonDetailsDto.from(c.getPersonDetails()),

@@ -34,6 +34,7 @@ public class AdminCardsController {
     private final CardRepository cardRepository;
     private final SchoolRepository schoolRepository;
     private final AssetRepository assetRepository;
+    private final TagRepository tagRepository;
     private final CardRevisionService revisionService;
     private final CardRevisionRepository revisionRepository;
 
@@ -277,7 +278,27 @@ public class AdminCardsController {
                         .build());
             }
         }
+
+        // теги: заменяются целиком, неизвестные создаются на лету
+        card.getTags().clear();
+        if (req.tags() != null) {
+            req.tags().stream().map(this::normalizeTag).distinct().forEach(name ->
+                    card.getTags().add(tagRepository.findByNameIgnoreCase(name)
+                            .orElseGet(() -> tagRepository.save(Tag.builder().name(name).build()))));
+        }
         return card;
+    }
+
+    /** Тримминг и схлопывание пробелов. */
+    private String normalizeTag(String name) {
+        String normalized = name == null ? "" : name.trim().replaceAll("\\s+", " ");
+        if (normalized.isEmpty()) {
+            throw badRequest("Тег не может быть пустым");
+        }
+        if (normalized.length() > 100) {
+            throw badRequest("Тег длиннее 100 символов");
+        }
+        return normalized;
     }
 
     private Asset requireAsset(String assetId) {
