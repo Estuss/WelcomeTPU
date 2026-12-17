@@ -48,7 +48,8 @@ public class OpenAiCompatibleProvider implements AiProvider {
                     List<Number> v = (List<Number>) d.get("embedding");
                     float[] arr = new float[v.size()];
                     for (int i = 0; i < arr.length; i++) arr[i] = v.get(i).floatValue();
-                    return arr;
+                    // контракт AiProvider: единичная длина (некоторые провайдеры отдают ненормированные)
+                    return AiProvider.l2normalize(arr);
                 })
                 .toList();
     }
