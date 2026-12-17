@@ -215,6 +215,16 @@ public class AssetService {
         }
     }
 
+    /** Файл ассета (оригинал/миниатюра) по url вида /assets/<name>; ошибки глотаются. */
+    public static void deleteFileByUrl(String url) {
+        String name = url.substring(url.lastIndexOf('/') + 1);
+        try {
+            Files.deleteIfExists(Path.of("uploads", name));
+        } catch (Exception e) {
+            // файл уже потерян — не мешаем удалению записи
+        }
+    }
+
     private static String sha256Hex(byte[] bytes) {
         try {
             return HexFormat.of().formatHex(

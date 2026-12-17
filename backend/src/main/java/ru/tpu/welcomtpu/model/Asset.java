@@ -27,6 +27,10 @@ public class Asset {
     @Column(name = "thumb_url", length = 1024)
     private String thumbUrl;
 
+    /** С какого момента ассет ничей (не привязан никуда); null — используется. Чистится ночным джобом. */
+    @Column(name = "orphan_since")
+    private Instant orphanSince;
+
     @Column(name = "mime_type", nullable = false, length = 50)
     private String mimeType;
 

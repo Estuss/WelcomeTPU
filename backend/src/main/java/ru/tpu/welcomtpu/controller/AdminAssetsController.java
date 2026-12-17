@@ -77,19 +77,10 @@ public class AdminAssetsController {
                     "Ассет %s используется: %s — сначала отвяжите его".formatted(assetId, String.join(", ", usedIn)));
         }
 
-        deleteFileByUrl(asset.getUrl());
+        ru.tpu.welcomtpu.service.AssetService.deleteFileByUrl(asset.getUrl());
         if (asset.getThumbUrl() != null) {
-            deleteFileByUrl(asset.getThumbUrl());
+            ru.tpu.welcomtpu.service.AssetService.deleteFileByUrl(asset.getThumbUrl());
         }
         assetRepository.delete(asset);
-    }
-
-    private static void deleteFileByUrl(String url) {
-        String name = url.substring(url.lastIndexOf('/') + 1);
-        try {
-            Files.deleteIfExists(Path.of("uploads", name));
-        } catch (Exception e) {
-            // файл уже потерян — не мешаем удалению записи
-        }
     }
 }
