@@ -15,6 +15,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param topK               сколько фрагментов базы знаний подтягивать в контекст
  * @param minScore           минимальная косинусная близость, ниже которой считаем, что ответа в базе нет
  * @param maxContextChars    суммарный лимит символов контекста в промпте
+ * @param timeoutSeconds     таймаут чтения ответа провайдера (генерации бывают долгими)
  */
 @ConfigurationProperties(prefix = "ai")
 public record AiProperties(
@@ -27,7 +28,8 @@ public record AiProperties(
         int embeddingDimensions,
         int topK,
         double minScore,
-        int maxContextChars) {
+        int maxContextChars,
+        int timeoutSeconds) {
 
     public AiProperties {
         if (provider == null || provider.isBlank()) provider = "openai-compat";
@@ -35,5 +37,6 @@ public record AiProperties(
         if (topK <= 0) topK = 6;
         if (minScore <= 0) minScore = 0.30;
         if (maxContextChars <= 0) maxContextChars = 8000;
+        if (timeoutSeconds <= 0) timeoutSeconds = 120;
     }
 }

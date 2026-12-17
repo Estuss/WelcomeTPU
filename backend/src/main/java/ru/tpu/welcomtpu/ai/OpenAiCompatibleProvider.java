@@ -7,6 +7,7 @@ import ru.tpu.welcomtpu.config.AiProperties;
 
 import java.util.List;
 import java.util.Map;
+import java.time.Duration;
 
 /**
  * Провайдер по OpenAI-совместимому API (/embeddings, /chat/completions).
@@ -25,8 +26,15 @@ public class OpenAiCompatibleProvider implements AiProvider {
 
     public OpenAiCompatibleProvider(AiProperties props) {
         this.props = props;
+        // LLM-вызовы медленные (генерация контента может занять минуты) — нужен явный read timeout
+        java.net.http.HttpClient httpClient = java.net.http.HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(10))
+                .build();
+        var factory = new org.springframework.http.client.JdkClientHttpRequestFactory(httpClient);
+        factory.setReadTimeout(Duration.ofSeconds(props.timeoutSeconds()));
         this.http = RestClient.builder()
                 .baseUrl(props.baseUrl() == null ? "" : props.baseUrl())
+                .requestFactory(factory)
                 .defaultHeader("Authorization", "Bearer " + (props.apiKey() == null ? "" : props.apiKey()))
                 .build();
     }
