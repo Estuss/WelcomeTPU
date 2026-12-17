@@ -11,15 +11,20 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
-import java.security.SecureRandom;
+import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
 
 /**
- * Double-submit cookie CSRF protection for admin endpoints.
+ * CSRF protection for admin endpoints (double-submit cookie, signed token).
  * Disabled by default (security.csrf.enabled=false) until the frontend
  * is updated: it must fetch GET /api/v1/auth/csrf and send the token
  * in the X-CSRF-Token header for every mutating admin request.
+ *
+ * The token is a stateless HMAC of the JWT secret, so a random
+ * attacker-supplied cookie/header pair is rejected by the server.
  */
 @Component
 @Order(3)
@@ -28,10 +33,10 @@ public class CsrfFilter extends OncePerRequestFilter {
     public static final String COOKIE_NAME = "csrf_token";
     public static final String HEADER_NAME = "X-CSRF-Token";
 
-    private static final SecureRandom RANDOM = new SecureRandom();
-
     @Value("${security.csrf.enabled:false}")
     private boolean enabled;
+    @Value("${auth.jwt.secret}")
+    private String secret;
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -48,10 +53,11 @@ public class CsrfFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
-        String cookieToken = cookieValue(request);
-        String headerToken = request.getHeader(HEADER_NAME);
-        if (cookieToken == null || cookieToken.isBlank()
-                || !cookieToken.equals(headerToken)) {
+        String token = request.getHeader(HEADER_NAME);
+        boolean valid = token != null && !token.isBlank()
+                && token.equals(cookieValue(request))
+                && token.equals(expectedToken());
+        if (!valid) {
             response.sendError(HttpStatus.FORBIDDEN.value(),
                     "CSRF-токен отсутствует или неверен (GET /api/v1/auth/csrf)");
             return;
@@ -72,8 +78,14 @@ public class CsrfFilter extends OncePerRequestFilter {
         return null;
     }
 
-    /** New random token for GET /api/v1/auth/csrf. */
-    public static String newToken() {
-        return HexFormat.of().formatHex(RANDOM.generateSeed(16));
+    /** Stable signed token: HMAC-SHA256(jwt secret, "csrf"). */
+    public String expectedToken() {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return HexFormat.of().formatHex(mac.doFinal("csrf".getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception e) {
+            throw new IllegalStateException("HmacSHA256 недоступен", e);
+        }
     }
 }

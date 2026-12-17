@@ -27,6 +27,7 @@ public class AuthController {
     private final TpuOAuthService oauth;
     private final JwtService jwt;
     private final AdminUserService adminUsers;
+    private final CsrfFilter csrfFilter;
 
     @Value("${auth.cookie.secure:false}")
     private boolean cookieSecure;
@@ -100,7 +101,7 @@ public class AuthController {
      */
     @GetMapping("/csrf")
     public java.util.Map<String, String> csrf(HttpServletResponse response) {
-        String token = CsrfFilter.newToken();
+        String token = csrfFilter.expectedToken();
         ResponseCookie cookie = ResponseCookie.from(CsrfFilter.COOKIE_NAME, token)
                 .httpOnly(false) // front reads it for the X-CSRF-Token header
                 .secure(cookieSecure)

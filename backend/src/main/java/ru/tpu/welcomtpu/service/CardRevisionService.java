@@ -1,6 +1,6 @@
 package ru.tpu.welcomtpu.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import ru.tpu.welcomtpu.auth.JwtService.AuthUser;
