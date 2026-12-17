@@ -23,6 +23,10 @@ public class Asset {
     @Column(nullable = false, length = 1024)
     private String url;
 
+    /** Миниатюра для быстрой загрузки (файл в uploads), null — не сгенерирована. */
+    @Column(name = "thumb_url", length = 1024)
+    private String thumbUrl;
+
     @Column(name = "mime_type", nullable = false, length = 50)
     private String mimeType;
 
