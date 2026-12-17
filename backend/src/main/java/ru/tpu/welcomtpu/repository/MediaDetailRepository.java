@@ -6,4 +6,6 @@ import ru.tpu.welcomtpu.model.MediaDetail;
 import java.util.UUID;
 
 public interface MediaDetailRepository extends JpaRepository<MediaDetail, UUID> {
+
+    boolean existsByAsset_Id(String assetId);
 }

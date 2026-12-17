@@ -11,6 +11,7 @@ import java.time.Instant;
 public record AssetDto(
         String id,
         String url,
+        @JsonProperty("thumb_url") String thumbUrl,
         @JsonProperty("mime_type") String mimeType,
         @JsonProperty("size_bytes") Long sizeBytes,
         Integer width,
@@ -19,7 +20,7 @@ public record AssetDto(
         @JsonProperty("created_at") Instant createdAt
 ) {
     public static AssetDto from(Asset a) {
-        return new AssetDto(a.getId(), a.getUrl(), a.getMimeType(), a.getSizeBytes(),
+        return new AssetDto(a.getId(), a.getUrl(), a.getThumbUrl(), a.getMimeType(), a.getSizeBytes(),
                 a.getWidth(), a.getHeight(), a.getAltText(), a.getCreatedAt());
     }
 }

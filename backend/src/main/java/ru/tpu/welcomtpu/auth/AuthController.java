@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import ru.tpu.welcomtpu.config.CsrfFilter;
+import ru.tpu.welcomtpu.service.AdminUserService;
 
 import java.util.Map;
 
@@ -24,6 +26,8 @@ public class AuthController {
 
     private final TpuOAuthService oauth;
     private final JwtService jwt;
+    private final AdminUserService adminUsers;
+    private final CsrfFilter csrfFilter;
 
     @Value("${auth.cookie.secure:false}")
     private boolean cookieSecure;
@@ -57,10 +61,13 @@ public class AuthController {
 
         String accessToken = oauth.exchangeCodeForToken(code);
         TpuOAuthService.TpuUser user = oauth.checkToken(accessToken);
-        if (!oauth.isAdmin(user.userId(), user.username())) {
-            denyCallback(accept, response, "forbidden", "Недостаточно прав для входа в админ-панель");
+        if (!adminUsers.isAdmin(user.userId(), user.username())) {
+            // user_id в redirect'е — чтобы действующий админ мог добавить этого человека
+            denyCallback(accept, response, "forbidden", "Недостаточно прав для входа в админ-панель",
+                    "&user_id=" + user.userId());
             return;
         }
+        adminUsers.touchUsername(user.userId(), user.username());
 
         String token = jwt.issue(new JwtService.AuthUser(user.userId(), user.username(), true));
         ResponseCookie cookie = ResponseCookie.from(COOKIE_NAME, token)
@@ -89,6 +96,23 @@ public class AuthController {
     }
 
     /**
+     * GET /auth/csrf — CSRF-токен для админ-запросов (double-submit cookie).
+     * Используется только когда включена security.csrf.enabled.
+     */
+    @GetMapping("/csrf")
+    public java.util.Map<String, String> csrf(HttpServletResponse response) {
+        String token = csrfFilter.expectedToken();
+        ResponseCookie cookie = ResponseCookie.from(CsrfFilter.COOKIE_NAME, token)
+                .httpOnly(false) // front reads it for the X-CSRF-Token header
+                .secure(cookieSecure)
+                .sameSite("Lax")
+                .path("/")
+                .build();
+        response.addHeader("Set-Cookie", cookie.toString());
+        return java.util.Map.of("token", token);
+    }
+
+    /**
      * POST /auth/logout — сброс cookie. 204.
      */
     @PostMapping("/logout")
@@ -104,16 +128,22 @@ public class AuthController {
         response.setStatus(HttpServletResponse.SC_NO_CONTENT);
     }
 
-    private void denyCallback(String accept, HttpServletResponse response, String reason, String message)
+    private void denyCallback(String accept, HttpServletResponse response, String reason, String message,
+                              String extraQuery)
             throws java.io.IOException {
         // При навигации браузеру нужна страница входа. Для API сохраняем статус 403.
         if (org.springframework.http.MediaType.parseMediaTypes(accept).stream()
                 .anyMatch(type -> "text".equals(type.getType()) && "html".equals(type.getSubtype())
                         && type.getQualityValue() > 0)) {
-            response.sendRedirect("/admin/login?error=" + reason);
+            response.sendRedirect("/admin/login?error=" + reason + (extraQuery != null ? extraQuery : ""));
             return;
         }
         throw new ResponseStatusException(HttpStatus.FORBIDDEN, message);
+    }
+
+    private void denyCallback(String accept, HttpServletResponse response, String reason, String message)
+            throws java.io.IOException {
+        denyCallback(accept, response, reason, message, null);
     }
 
     /** Текущий пользователь из cookie (используется и фильтром админ-эндпоинтов). */

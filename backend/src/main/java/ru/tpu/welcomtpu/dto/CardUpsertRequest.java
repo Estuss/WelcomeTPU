@@ -39,6 +39,10 @@ public record CardUpsertRequest(
         @JsonProperty("published_at")
         Instant publishedAt,
 
+        /** Планирование публикации: показывать публично начиная с этого времени (null — сразу). */
+        @JsonProperty("publish_at")
+        Instant publishAt,
+
         @Valid
         CardDto.EventDetailsDto eventDetails,
 
@@ -62,6 +66,10 @@ public record CardUpsertRequest(
         CustomDetailsRequest customDetails,
 
         List<SourceRequest> sources,
+
+        /** Теги для группировки (админские), заменяются целиком при каждом сохранении. */
+        @Size(max = 20)
+        List<String> tags,
 
         /** id существующих ассетов (sha256). */
         @JsonProperty("image_ids")

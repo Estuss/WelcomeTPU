@@ -47,6 +47,10 @@ public class Card {
     @Column(name = "published_at")
     private Instant publishedAt;
 
+    /** Показывать публично начиная с этого времени; null - сразу после публикации. */
+    @Column(name = "publish_at")
+    private Instant publishAt;
+
     /** sha256 от type, school_id, title, content. */
     @Column(name = "unique_hash", nullable = false, unique = true, length = 64)
     private String uniqueHash;
@@ -56,6 +60,12 @@ public class Card {
 
     @Column(name = "created_by_username", updatable = false)
     private String createdByUsername;
+
+    @Column(name = "updated_by_user_id")
+    private Long updatedByUserId;
+
+    @Column(name = "updated_by_username")
+    private String updatedByUsername;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -68,6 +78,13 @@ public class Card {
     @OneToMany(mappedBy = "card", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<CardSource> sources = new ArrayList<>();
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "card_tags",
+            joinColumns = @JoinColumn(name = "card_id"),
+            inverseJoinColumns = @JoinColumn(name = "tag_id"))
+    @Builder.Default
+    private java.util.Set<Tag> tags = new java.util.LinkedHashSet<>();
 
     @OneToMany(mappedBy = "card", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default

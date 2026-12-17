@@ -15,6 +15,7 @@ public record CardDto(
         @JsonProperty("published_at") java.time.Instant publishedAt,
         List<SourceDto> sources,
         List<AssetRefDto> images,
+        List<String> tags,
         @JsonProperty("event_details") EventDetailsDto eventDetails,
         @JsonProperty("statistic_details") StatisticDetailsDto statisticDetails,
         @JsonProperty("person_details") PersonDetailsDto personDetails,

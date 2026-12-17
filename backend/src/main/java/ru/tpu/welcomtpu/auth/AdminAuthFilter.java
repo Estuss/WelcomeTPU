@@ -15,9 +15,12 @@ import java.io.IOException;
 /**
  * Защита /api/v1/admin/** : только с валидной JWT-cookie access_token.
  * 401 — нет/просрочен токен; 403 — токен валиден, но не админ.
+ * Права определяются клеймом JWT (токен выдаётся только админам в /auth/callback,
+ * где проверка идёт по env-спискам и таблице admins). Отзыв прав из таблицы
+ * действует со следующего входа (JWT живёт <= 1 часа).
  */
 @Component
-@Order(1)
+@Order(2)
 @RequiredArgsConstructor
 public class AdminAuthFilter extends OncePerRequestFilter {
 

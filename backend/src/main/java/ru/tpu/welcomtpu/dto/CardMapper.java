@@ -21,6 +21,7 @@ public final class CardMapper {
                 c.getPublishedAt(),
                 c.getSources().stream().map(CardDto.SourceDto::from).toList(),
                 c.getCardAssets().stream().map(ca -> AssetRefDto.from(ca.getAsset())).toList(),
+                c.getTags().stream().map(ru.tpu.welcomtpu.model.Tag::getName).toList(),
                 CardDto.EventDetailsDto.from(c.getEventDetails()),
                 CardDto.StatisticDetailsDto.from(c.getStatisticDetails()),
                 CardDto.PersonDetailsDto.from(c.getPersonDetails()),
