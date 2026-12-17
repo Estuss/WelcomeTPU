@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import ru.tpu.welcomtpu.config.CsrfFilter;
 
 import java.util.Map;
 
@@ -86,6 +87,23 @@ public class AuthController {
                 "user_id", user.userId(),
                 "username", user.username(),
                 "is_admin", user.admin());
+    }
+
+    /**
+     * GET /auth/csrf — CSRF-токен для админ-запросов (double-submit cookie).
+     * Используется только когда включена security.csrf.enabled.
+     */
+    @GetMapping("/csrf")
+    public java.util.Map<String, String> csrf(HttpServletResponse response) {
+        String token = CsrfFilter.newToken();
+        ResponseCookie cookie = ResponseCookie.from(CsrfFilter.COOKIE_NAME, token)
+                .httpOnly(false) // front reads it for the X-CSRF-Token header
+                .secure(cookieSecure)
+                .sameSite("Lax")
+                .path("/")
+                .build();
+        response.addHeader("Set-Cookie", cookie.toString());
+        return java.util.Map.of("token", token);
     }
 
     /**
