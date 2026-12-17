@@ -46,6 +46,7 @@ public class CardsController {
      *
      * @param schoolId не передан -> карточки "ТПУ в целом"; передан -> карточки школы
      * @param type     one of the values returned by GET /api/v1/cards/types
+     * @param tag      фильтр по тегу (подборке), без учёта регистра
      * @param seed     seed для md5-перемешивания; не передан - генерируется для запроса
      *                 и возвращается в заголовке X-Seed
      */
@@ -54,6 +55,7 @@ public class CardsController {
     public org.springframework.http.ResponseEntity<Page<CardDto>> list(
             @RequestParam(name = "school_id", required = false) Long schoolId,
             @RequestParam(required = false) String type,
+            @RequestParam(required = false) String tag,
             @RequestParam(required = false) UUID seed,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size
@@ -63,7 +65,9 @@ public class CardsController {
 
         Pageable pageable = PageRequest.of(page, Math.min(Math.max(size, 1), MAX_PAGE_SIZE));
         Page<CardDto> result = cardRepository
-                .findPublished(schoolId, cardType != null ? cardType.name() : null, effectiveSeed.toString(), pageable)
+                .findPublished(schoolId, cardType != null ? cardType.name() : null,
+                        tag != null && !tag.isBlank() ? tag.trim() : null,
+                        effectiveSeed.toString(), pageable)
                 .map(CardMapper::toDto);
 
         // если seed сгенерирован бэком - возвращаем его клиенту в заголовке,

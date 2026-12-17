@@ -54,6 +54,9 @@ public interface CardRepository extends JpaRepository<Card, UUID> {
               and (c.publish_at is null or c.publish_at <= now())
               and (cast(:type as varchar) is null or c.type = :type)
               and ((:schoolId is null and c.school_id is null) or c.school_id = :schoolId)
+              and (:tag is null or exists (
+                    select 1 from card_tags ct join tags t on t.id = ct.tag_id
+                    where ct.card_id = c.id and lower(t.name) = lower(cast(:tag as varchar))))
             order by md5(c.id::text || '-' || :seed)
             """,
             countQuery = """
@@ -62,10 +65,14 @@ public interface CardRepository extends JpaRepository<Card, UUID> {
               and (c.publish_at is null or c.publish_at <= now())
               and (cast(:type as varchar) is null or c.type = :type)
               and ((:schoolId is null and c.school_id is null) or c.school_id = :schoolId)
+              and (:tag is null or exists (
+                    select 1 from card_tags ct join tags t on t.id = ct.tag_id
+                    where ct.card_id = c.id and lower(t.name) = lower(cast(:tag as varchar))))
             """,
             nativeQuery = true)
     Page<Card> findPublished(@Param("schoolId") Long schoolId,
                              @Param("type") String type,
+                             @Param("tag") String tag,
                              @Param("seed") String seed,
                              Pageable pageable);
 }
