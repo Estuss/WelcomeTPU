@@ -58,7 +58,8 @@ public class AdminCardsController {
         card.setUpdatedByUserId(creator.userId());
         card.setUpdatedByUsername(creator.username());
         card.setUniqueHash(uniqueHash);
-        card = cardRepository.save(card);
+        card = cardRepository.saveAndFlush(card);
+        tagRepository.deleteOrphanHashtags();
         revisionService.record(card, CardRevisionService.CREATE, creator);
         return ResponseEntity.created(URI.create("/api/v1/admin/cards/" + card.getId()))
                 .body(AdminCardDto.from(card));
@@ -88,7 +89,8 @@ public class AdminCardsController {
         card.setUniqueHash(uniqueHash);
         card.setUpdatedByUserId(actor.userId());
         card.setUpdatedByUsername(actor.username());
-        card = cardRepository.save(card);
+        card = cardRepository.saveAndFlush(card);
+        tagRepository.deleteOrphanHashtags();
         String action = !wasPublished && card.getPublishedAt() != null ? CardRevisionService.PUBLISH
                 : wasPublished && card.getPublishedAt() == null ? CardRevisionService.UNPUBLISH
                 : CardRevisionService.UPDATE;
@@ -107,6 +109,8 @@ public class AdminCardsController {
                 .orElseThrow(() -> notFound(id));
         revisionService.record(card, CardRevisionService.DELETE, actor);
         cardRepository.delete(card);
+        cardRepository.flush();
+        tagRepository.deleteOrphanHashtags();
         return ResponseEntity.noContent().build();
     }
 

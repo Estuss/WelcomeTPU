@@ -159,8 +159,10 @@ public class QuizService {
         }
         var names = schoolRepository.findAllById(scoreBySchool.keySet()).stream()
                 .collect(java.util.stream.Collectors.toMap(s -> s.getId(), s -> s.getName()));
+        // школу могли удалить после создания опросника — не показываем её в результате
         return scoreBySchool.entrySet().stream()
-                .map(e -> new RankedSchool(e.getKey(), names.getOrDefault(e.getKey(), ""), e.getValue()))
+                .filter(e -> names.containsKey(e.getKey()))
+                .map(e -> new RankedSchool(e.getKey(), names.get(e.getKey()), e.getValue()))
                 .sorted((a, b) -> Long.compare(b.score(), a.score()))
                 .toList();
     }

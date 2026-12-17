@@ -39,8 +39,10 @@ public class AdminTagsController {
     @GetMapping
     @Transactional(readOnly = true)
     public List<TagAdminDto> list() {
+        var counts = tagRepository.findCardCounts().stream()
+                .collect(java.util.stream.Collectors.toMap(row -> (Long) row[0], row -> (Long) row[1]));
         return tagRepository.findAll().stream()
-                .map(t -> TagAdminDto.from(t, t.getCards().size()))
+                .map(t -> TagAdminDto.from(t, counts.getOrDefault(t.getId(), 0L)))
                 .toList();
     }
 
@@ -53,6 +55,7 @@ public class AdminTagsController {
         if (req.isCollection() != null) {
             tag.setCollection(req.isCollection());
         }
-        return TagAdminDto.from(tagRepository.save(tag), tag.getCards().size());
+        Tag saved = tagRepository.saveAndFlush(tag);
+        return TagAdminDto.from(saved, tagRepository.countCards(id));
     }
 }
