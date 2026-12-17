@@ -9,4 +9,8 @@ import java.util.UUID;
 public interface CardRevisionRepository extends JpaRepository<CardRevision, Long> {
 
     List<CardRevision> findByCardIdOrderByCreatedAtDescIdDesc(UUID cardId);
+
+    /** Ids only (snapshots are heavy), newest first. */
+    @org.springframework.data.jpa.repository.Query("select r.id from CardRevision r where r.cardId = :cardId order by r.createdAt desc, r.id desc")
+    List<Long> findIdsByCardIdOrderByNewestFirst(java.util.UUID cardId);
 }
