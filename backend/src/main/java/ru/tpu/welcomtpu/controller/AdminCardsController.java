@@ -14,6 +14,7 @@ import ru.tpu.welcomtpu.dto.CardUpsertRequest;
 import ru.tpu.welcomtpu.model.*;
 import ru.tpu.welcomtpu.repository.*;
 import ru.tpu.welcomtpu.service.AssistantService;
+import ru.tpu.welcomtpu.service.CustomDocValidator;
 import ru.tpu.welcomtpu.service.CardRevisionService;
 
 import java.net.URI;
@@ -258,7 +259,13 @@ public class AdminCardsController {
                     c.setCard(card);
                     card.setCustomDetails(c);
                 }
-                c.setPayload(requireValidJson(d.payload()));
+                String payload = requireValidJson(d.payload());
+                try {
+                    CustomDocValidator.validate(payload, true); // зеркало правил фронтенд-редактора, картинки разрешены
+                } catch (IllegalArgumentException e) {
+                    throw badRequest("custom_details.payload: %s".formatted(e.getMessage()));
+                }
+                c.setPayload(payload);
             }
         }
 

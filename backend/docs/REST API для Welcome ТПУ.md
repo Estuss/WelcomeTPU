@@ -789,9 +789,13 @@ Set-Cookie: access_token=<jwt>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=
 
 **Тело (пример `CUSTOM`):**
 
-Произвольная карточка: `custom_details.payload` — любой валидный JSON,
-который фронтенд рендерит по своей WYSIWYG-схеме. Рекомендуется
-`content_format: "JSON"`. Сервер проверяет валидность JSON (400 при ошибке).
+Произвольная карточка: `custom_details.payload` — doc-JSON (TipTap-схема редактора:
+`doc` -> paragraph/heading/blockquote/bulletList/orderedList/listItem -> text с метками
+bold/italic/underline/strike/link; link требует http(s) href). Рекомендуется
+`content_format: "JSON"`, а `content` — plain-текстовая выжимка документа (её же возвращает
+gенерация `custom_doc`, см. 4.10). Сервер проверяет и JSON, и схему документа зеркально
+правилам фронтенд-редактора (`400` при нарушении), так что невалидный payload не пройдёт
+даже в обход UI.
 
 ```json
 {
@@ -801,7 +805,7 @@ Set-Cookie: access_token=<jwt>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=
   "content": "Произвольная WYSIWYG-карточка",
   "content_format": "JSON",
   "custom_details": {
-    "payload": "{\"blocks\":[{\"type\":\"hero\",\"style\":{\"bg\":\"#0033a0\",\"textColor\":\"#ffffff\"},\"content\":{\"heading\":\"ТПУ\",\"body\":\"120 лет истории\"}}]}"
+    "payload": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"ТПУ - 120 лет истории\"}]}]}"
   },
   "sources": [],
   "image_ids": []
@@ -1149,7 +1153,7 @@ CRUD опросников. Тело создания/обновления:
 | `kind`           | Параметры                                        | Результат (`result`)              |
 | ---------------- | ------------------------------------------------ | --------------------------------- |
 | `card_content`   | `brief` (тема), `school_id?`, `content_format?` (`PLAIN`/`MARKDOWN`, по умолчанию `PLAIN`) | `{title, content, content_format}` |
-| `custom_doc`     | `brief`, `school_id?`                            | `{payload}` — doc-JSON кастомной карточки |
+| `custom_doc`     | `brief`, `school_id?`                            | `{payload, content}` — doc-JSON кастомной карточки и его plain-текст (готово к сохранению: `content_format=JSON` у CUSTOM-карточек — это тот же JSON, `content` = выжимка) |
 | `card_polish`    | `content` (текущий текст), `title?`, `instruction?` (по умолчанию «улучшить текст») | `{title, content, content_format}` |
 | `suggest_tags`   | `content`                                        | `{tags: [...]}` (до 10, нормализованы) |
 | `quiz`           | `brief`                                          | `{payload}` — payload опросника    |
