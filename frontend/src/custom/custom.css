@@ -1,7 +1,9 @@
 .custom-editor,.custom-sheet,.custom-doc { min-width:0; overflow-wrap:anywhere; }
 .custom-head,.custom-tools,.custom-tabs { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
 .custom-head { justify-content:space-between; margin:24px 0 12px; gap:12px; }
-.custom-head h2 { font-size:18px; margin:0; }
+.custom-editor { margin-bottom:24px; }
+.custom-head .field__label { margin:0; }
+.custom-editor--invalid .custom-paper,.custom-editor--invalid .published-preview { outline:1px solid #e53935; outline-offset:-1px; }
 .custom-tabs { padding:3px; border-radius:10px; background:#edf2ef; gap:2px; }
 .custom-tools { padding:9px 12px; background:#f7f9f8; border-bottom:1px solid #dfe6e2; }
 .custom-tools button,.custom-tabs button,.custom-tools select,.custom-tools input:not([type=range]) { font:inherit; font-size:13px; border:1px solid #dce3df; border-radius:7px; padding:6px 9px; color:#183127; background:white; }

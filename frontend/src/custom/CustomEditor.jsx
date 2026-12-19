@@ -36,7 +36,7 @@ function movePicture(editor, direction) {
   editor.view.focus()
 }
 
-export default function CustomEditor({ payload, onChange, files, card, disabled }) {
+export default function CustomEditor({ payload, onChange, files, card, disabled, validationError }) {
   const [initial] = useState(() => readDocument(payload, files))
   const [mode, setMode] = useState('edit')
   const [input, setInput] = useState('')
@@ -46,7 +46,7 @@ export default function CustomEditor({ payload, onChange, files, card, disabled 
   const editor = useEditor({
     content: initial || undefined, extensions, shouldRerenderOnTransaction: true,
     onUpdate: ({ editor: current }) => onChange(JSON.stringify(current.getJSON())),
-    editorProps: { attributes: { 'aria-label': 'Содержимое карточки', role: 'textbox' } },
+    editorProps: { attributes: { 'aria-label': 'Содержимое карточки', role: 'textbox', 'aria-required': 'true', 'aria-invalid': String(Boolean(validationError)), 'aria-describedby': validationError ? 'custom-content-error' : '' } },
   })
   if (!initial) return <p role="alert">Формат сохранённой карточки не поддерживается. Исходные данные сохранены.</p>
   if (!editor) return null
@@ -76,8 +76,8 @@ export default function CustomEditor({ payload, onChange, files, card, disabled 
     setKind(''); setError('')
   }
   const image = editor.isActive('image') && editor.getAttributes('image')
-  return <section className="custom-editor">
-    <div className="custom-head"><h2>Содержимое карточки</h2><div className="custom-tabs">
+  return <section className={validationError ? "custom-editor custom-editor--invalid" : "custom-editor"}>
+    <div className="custom-head"><h2 className="field__label">Содержимое карточки<span className="field__req"> *</span></h2><div className="custom-tabs">
       {button('Редактор', () => setMode('edit'), 'Редактор', mode === 'edit')}
       {button('Десктоп', () => setMode('desktop'), 'Десктоп', mode === 'desktop')}
       {button('Телефон', () => setMode('mobile'), 'Телефон', mode === 'mobile')}
@@ -114,5 +114,6 @@ export default function CustomEditor({ payload, onChange, files, card, disabled 
       {error && <p role="alert">{error}</p>}
       <EditorContent editor={editor} className="custom-doc custom-input" />
     </div> : <PreviewSheet mobile={mode === 'mobile'} card={card} files={files} />}
+    {validationError && <div id="custom-content-error" className="field__error" role="alert">{validationError}</div>}
   </section>
 }

@@ -26,7 +26,7 @@ function Card({ card }) {
   const label = LABELS[card.type] || card.type || ''
 
   if (card.type === 'CUSTOM') return <article className="card card--custom">
-    <div className="card__label">{label}</div><h2 className="card__title">{card.title}</h2>
+    <h2 className="card__title">{card.title}</h2>
     <CustomDocument payload={card.customPayload} />
     {card.sourceUrl && <ExtLink href={card.sourceUrl}>Источник</ExtLink>}
   </article>
