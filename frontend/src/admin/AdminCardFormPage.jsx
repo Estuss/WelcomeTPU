@@ -428,6 +428,8 @@ function AdminCardFormPage() {
       } else if (saved && imageUploaded) {
         setServerError(`Карточка и изображение сохранены, но не удалось завершить привязку: ${err.message}`)
         if (isNew) navigate({ pathname: `/admin/cards/${saved.id}`, search: location.search }, { replace: true })
+      } else if (err.status === 409) {
+        setServerError('Такая карточка уже существует. Измените заголовок и попробуйте сохранить ещё раз.')
       } else {
         const fields = err.fields?.length ? ` (${err.fields.map((f) => `${f.field}: ${f.message}`).join('; ')})` : ''
         setServerError(`${err.message}${fields}`)
