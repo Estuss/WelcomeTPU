@@ -3,12 +3,16 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useOutletContext, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight } from '../components/Icons'
 import { getCategoryCards, upcomingEvents } from '../api/cards'
-import photo from '../assets/photo.jpg'
+import mainBuilding from '../assets/photo.jpg'
+import reactor from '../assets/cards/reactor.jpg'
 import './category.css'
 
 const university = 'Томский политехнический университет'
 const description = 'Томский политехнический университет открылся в 1896 году как Томский технологический институт. Это первый технический вуз в азиатской части Российской империи, где готовили инженеров для всей Сибири.'
-const labels = { CUSTOM: 'Свободная карточка', FACT: 'Факт', STORY: 'История', STATISTIC: 'Статистика', PERSON: 'Персона', MEDIA: 'Медиа', QR: 'QR-код', HISTORY: 'История' }
+const universityPhotos = [
+  { url: mainBuilding, alt: 'Главный корпус Томского политехнического университета' },
+  { url: reactor, alt: 'Исследовательский реактор ТПУ' },
+]
 const historyUrl = 'https://tpu.ru/university/history/'
 
 function Arrow({ back, onClick, disabled }) {
@@ -19,18 +23,9 @@ function ImagePlaceholder() {
   return <svg className="category-placeholder" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="3"/><circle cx="11" cy="11" r="3"/><path d="m4 26 10-10 5 5 4-5 5 5"/></svg>
 }
 
-function UniversityHero({ cards }) {
-  const images = [{ url: photo, title: '1896 · Главный корпус', caption: 'Историческое здание ТПУ на проспекте Ленина, 30' }]
-  const seen = new Set([photo])
-  for (const card of cards) {
-    if (card.imageUrl && !seen.has(card.imageUrl)) {
-      seen.add(card.imageUrl)
-      images.push({ url: card.imageUrl, title: labels[card.type], caption: card.title })
-    }
-    if (images.length === 3) break
-  }
+function UniversityHero() {
   const [index, setIndex] = useState(0)
-  const current = images[index % images.length]
+  const current = universityPhotos[index]
   return <section className="category-hero">
     <div className="category-intro">
       <div className="category-kicker">Об университете</div>
@@ -41,12 +36,11 @@ function UniversityHero({ cards }) {
       </div>
     </div>
     <div className="category-gallery">
-      <img src={current.url} alt={current.caption || university} />
-      <div className="category-caption"><div className="category-kicker">{current.title}</div><strong>{current.caption}</strong></div>
+      <img src={current.url} alt={current.alt} />
       <div className="category-gallery-controls">
-        <Arrow back onClick={() => setIndex((i) => (i - 1 + images.length) % images.length)} disabled={images.length < 2}/>
-        <span className="category-dots">{images.map((image, i) => <button key={image.url} type="button" aria-label={`Фото ${i + 1}`} aria-pressed={i === index % images.length} onClick={() => setIndex(i)} />)}</span>
-        <Arrow onClick={() => setIndex((i) => (i + 1) % images.length)} disabled={images.length < 2}/>
+        <Arrow back onClick={() => setIndex((i) => (i - 1 + universityPhotos.length) % universityPhotos.length)}/>
+        <span className="category-dots">{universityPhotos.map((image, i) => <button key={image.url} type="button" aria-label={`Фото ${i + 1}`} aria-pressed={i === index} onClick={() => setIndex(i)} />)}</span>
+        <Arrow onClick={() => setIndex((i) => (i + 1) % universityPhotos.length)}/>
       </div>
     </div>
   </section>
@@ -132,7 +126,7 @@ function CategoryContent({ schoolId }) {
   const facts = data.cards.filter((card) => card.type !== 'EVENT')
   return <div className="category-page">
     <nav className="category-breadcrumb" aria-label="Хлебные крошки"><Link to="/">⌂ Главная</Link><span>/</span><span>{schoolId ? 'Наши школы' : 'Университет'}</span><span>/</span><strong>{schoolId ? school?.name || 'Школа' : 'О Политехе'}</strong></nav>
-    {schoolId ? school && <SchoolHero school={school}/> : <UniversityHero cards={facts}/>}
+    {schoolId ? school && <SchoolHero school={school}/> : <UniversityHero/>}
     {status === 'loading' && <p className="category-empty">Загрузка…</p>}
     {status === 'error' && <div className="category-empty"><p>Не удалось загрузить данные. {schoolError || data.error}</p><button className="state__btn" onClick={retry}>Попробовать ещё раз</button></div>}
     <Facts cards={facts} isSchool={Boolean(schoolId)} status={data.status}/>
