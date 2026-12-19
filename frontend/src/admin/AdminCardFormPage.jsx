@@ -563,9 +563,11 @@ function AdminCardFormPage() {
 
           {form.type === 'CUSTOM' && (
             <>
-              <Suspense fallback={<p>Загрузка редактора…</p>}><CustomEditor payload={form.customPayload} files={customFiles} card={previewCard()} disabled={saving}
-                onChange={customPayload => setForm(f => ({ ...f, customPayload }))} /></Suspense>
-              {errors.customPayload && <p role="alert">{errors.customPayload}</p>}
+              <Suspense fallback={<p>Загрузка редактора…</p>}><CustomEditor payload={form.customPayload} files={customFiles} card={previewCard()} disabled={saving} validationError={errors.customPayload}
+                onChange={customPayload => {
+                  setForm(f => ({ ...f, customPayload }))
+                  if (errors.customPayload) setErrors(previous => ({ ...previous, customPayload: undefined }))
+                }} /></Suspense>
             </>
           )}
 

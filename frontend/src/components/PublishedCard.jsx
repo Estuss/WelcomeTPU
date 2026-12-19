@@ -55,7 +55,7 @@ export default function PublishedCard({ card, files }) {
   if (card.type === 'EVENT') return <EventCard event={card} />
   return (
     <article className={card.type === 'CUSTOM' ? 'category-fact category-custom' : 'category-fact'}>
-      <div className="category-fact-body"><div className="category-kicker">{TYPE_NAMES[card.type] || (card.type === 'HISTORY' && 'История') || card.type}</div><h3>{card.title}</h3>{card.type === 'CUSTOM' ? <CustomDocument payload={card.customPayload} files={files} /> : card.text && <p>{card.text}</p>}{card.sourceUrl && <External href={card.sourceUrl}>Источник</External>}</div>
+      <div className="category-fact-body">{card.type !== 'CUSTOM' && <div className="category-kicker">{TYPE_NAMES[card.type] || (card.type === 'HISTORY' && 'История') || card.type}</div>}<h3>{card.title}</h3>{card.type === 'CUSTOM' ? <CustomDocument payload={card.customPayload} files={files} /> : card.text && <p>{card.text}</p>}{card.sourceUrl && <External href={card.sourceUrl}>Источник</External>}</div>
       {card.type !== 'CUSTOM' && <div className="category-fact-visual">
         <div className="category-fact-art">{card.imageUrl ? <img src={card.imageUrl} alt="" /> : <div className="category-cube" aria-hidden="true"><svg viewBox="0 0 120 130"><path fill="#25ad42" d="M60 4 116 36 60 68 4 36Z"/><path fill="#07803b" d="M4 36 60 68 60 126 4 94Z"/><path fill="#196b2d" d="M60 68 116 36 116 94 60 126Z"/></svg></div>}</div>
         {card.value != null && <div className="category-stat"><strong>{card.value}</strong>{card.label && <span>{card.label}</span>}</div>}
