@@ -79,6 +79,7 @@ public class AdminDiagController {
         out.put("checkToken", runWithTimeout(() -> httpGet(checkTokenUrl)));
         out.put("accessTokenFakeCode", runWithTimeout(this::accessTokenFakeCode));
         out.put("outboundControl", runWithTimeout(this::outboundControlProbe));
+        out.put("outboundIp", runWithTimeout(() -> httpGet("https://api.ipify.org")));
         return out;
     }
 
