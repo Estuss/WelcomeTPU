@@ -14,7 +14,7 @@ export async function saveCustom(body, session, files, existingImages) {
   collect(doc)
   const pending = pictures.filter(node => files.has(node.attrs.src))
   if (pending.length && !session.id) {
-    const draft = await createCard({ ...body, published_at: null, content: body.title, custom_details: { payload: emptyPayload } })
+    const draft = await createCard({ ...body, published_at: null, publish_at: null, content: body.title, custom_details: { payload: emptyPayload } })
     session.id = draft.id
   }
   const ids = new Set(existingImages.map(item => item.id))

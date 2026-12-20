@@ -3,7 +3,7 @@ import { Link, useLocation, useOutletContext, useSearchParams } from 'react-rout
 import Pagination from './Pagination'
 import { deleteCard, getAdminCards, getCardTypes, updateCard } from '../api/admin'
 import { getSchools } from '../api/schools'
-import { TYPE_NAMES, shortDate } from './format'
+import { TYPE_NAMES, formatDateTime, isPublicationScheduled, shortDate } from './format'
 import ConfirmDialog from './ConfirmDialog'
 
 function ChevronDown() {
@@ -66,6 +66,8 @@ function publicationBody(card, publishedAt) {
     content: card.content,
     content_format: card.content_format,
     published_at: publishedAt,
+    publish_at: null,
+    tags: card.tags ?? [],
     image_ids: (card.images ?? []).map((image) => image.id),
     sources: (card.sources ?? []).map(({ title, url }) => ({ title, url })),
   }
@@ -123,6 +125,7 @@ function AdminCardsPage() {
   const [schools, setSchools] = useState([])
   const [typeOptions, setTypeOptions] = useState(Object.entries(TYPE_NAMES).map(([code, label]) => ({ code, label })))
   const [data, setData] = useState(null) // страница от сервера
+  const [now, setNow] = useState(Date.now)
   const [error, setError] = useState('')
   const [cardToDelete, setCardToDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
@@ -190,6 +193,7 @@ function AdminCardsPage() {
           return
         }
         setData(res)
+        setNow(Date.now())
         setResult({ request, refresh, status: 'ready' })
       })
       .catch((e) => {
@@ -204,6 +208,14 @@ function AdminCardsPage() {
       })
     return () => { active = false }
   }, [request, refresh, quietRefresh, setParams])
+
+  useEffect(() => {
+    const upcoming = (data?.content ?? []).filter((card) => isPublicationScheduled(card, now))
+    if (!upcoming.length) return
+    const next = Math.min(...upcoming.map((card) => Date.parse(card.publish_at)))
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(next - Date.now(), 2_147_483_647))
+    return () => window.clearTimeout(timer)
+  }, [data, now])
 
   const onDelete = async () => {
     if (!cardToDelete) return
@@ -233,7 +245,7 @@ function AdminCardsPage() {
       })
       setRefresh({ quietRequest: request })
     } catch (e) {
-      const action = publishedAt ? 'опубликовать' : 'скрыть'
+      const action = publishedAt ? 'опубликовать' : isPublicationScheduled(card) ? 'отменить публикацию' : 'скрыть'
       setVisibilityError(`Не удалось ${action} карточку «${card.title}»: ${e.message}`)
     } finally {
       setChangingVisibilityId(null)
@@ -286,8 +298,8 @@ function AdminCardsPage() {
           <div className="field__select">
             <select value={published} onChange={(e) => setFilter('published', e.target.value)} aria-label="Статус">
               <option value="">Статус</option>
-              <option value="true">Опубликованные</option>
-              <option value="false">Не опубликованные</option>
+              <option value="true">Опубликованные и запланированные</option>
+              <option value="false">Черновики</option>
             </select>
             <ChevronDown />
           </div>
@@ -317,8 +329,10 @@ function AdminCardsPage() {
         <div className={`cards-grid${status === 'loading' ? ' cards-grid--loading' : ''}`}>
           {cards.map((card) => {
             const badge = badgeFor(card)
-            const visible = Boolean(card.published_at)
-            const visibilityLabel = visible ? 'Скрыть карточку' : 'Опубликовать карточку'
+            const scheduled = isPublicationScheduled(card, now)
+            const published = Boolean(card.published_at)
+            const visible = published && !scheduled
+            const visibilityLabel = scheduled ? 'Отменить расписание' : visible ? 'Скрыть карточку' : 'Опубликовать карточку'
             return (
               <article className="acard" key={card.id}>
                 <div className="acard__top">
@@ -332,12 +346,17 @@ function AdminCardsPage() {
                     aria-busy={changingVisibilityId === card.id}
                     title={visibilityLabel}
                     disabled={changingVisibilityId !== null || status === 'loading'}
-                    onClick={() => toggleVisibility(card, visible ? null : new Date().toISOString())}
+                    onClick={() => toggleVisibility(card, published ? null : new Date().toISOString())}
                   >
                     <VisibilityIcon visible={visible} />
                   </button>
                 </div>
                 <h2 className="acard__title">{card.title}</h2>
+                {scheduled && (
+                  <p className="acard__schedule">
+                    Публикация <time dateTime={card.publish_at}>{formatDateTime(card.publish_at)}</time>
+                  </p>
+                )}
                 <p className="acard__text">{card.content}</p>
                 <p className="acard__author">
                   Автор: {card.created_by_username || (card.created_by_user_id != null ? `ID ${card.created_by_user_id}` : 'неизвестен')}

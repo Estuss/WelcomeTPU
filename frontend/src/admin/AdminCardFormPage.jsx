@@ -9,8 +9,9 @@ import { saveCustom } from '../custom/saveCustom'
 import { toCard } from '../api/cards'
 import CardPreview from './CardPreview'
 import CalendarDatePicker from './CalendarDatePicker'
-import { TYPE_NAMES } from './format'
+import { TYPE_NAMES, isPublicationScheduled, toLocalDateTime } from './format'
 import ConfirmDialog from './ConfirmDialog'
+import CardHistory from './CardHistory'
 
 const CustomEditor = lazy(() => import('../custom/CustomEditor'))
 
@@ -36,6 +37,9 @@ const EMPTY = {
   mediaUrl: '',
   qrTargetUrl: '',
   customPayload: emptyPayload,
+  scheduled: false,
+  publishDate: '',
+  publishTime: '',
 }
 
 // "10:00 - 14:00" -> { start: "10:00", end: "14:00" }
@@ -48,6 +52,8 @@ function parseTime(text) {
 
 // Карточка с сервера -> значения полей формы
 function toForm(card) {
+  const scheduled = isPublicationScheduled(card)
+  const [publishDate, publishTime] = scheduled ? toLocalDateTime(card.publish_at).split('T') : ['', '']
   const f = {
     ...EMPTY,
     school: card.school_id == null ? 'tpu' : String(card.school_id),
@@ -55,6 +61,9 @@ function toForm(card) {
     title: card.title,
     content: card.content,
     source: card.sources?.[0]?.url || '',
+    scheduled,
+    publishDate,
+    publishTime,
   }
   if (card.event_details) {
     const e = card.event_details
@@ -111,10 +120,10 @@ function ImageIcon() {
   )
 }
 
-function Field({ label, required, error, children, className = '' }) {
+function Field({ label, htmlFor, required, error, children, className = '' }) {
   return (
     <div className={`field ${error ? 'field--error' : ''} ${className}`}>
-      <label className="field__label">
+      <label className="field__label" htmlFor={htmlFor}>
         {label}
         {required && <span className="field__req"> *</span>}
       </label>
@@ -189,8 +198,12 @@ function useIsMobile() {
 }
 
 function AdminCardFormPage() {
-  const isMobile = useIsMobile()
   const { id } = useParams()
+  return <AdminCardForm key={id ?? 'new'} id={id} />
+}
+
+function AdminCardForm({ id }) {
+  const isMobile = useIsMobile()
   const isNew = !id
   const navigate = useNavigate()
   const location = useLocation()
@@ -207,7 +220,7 @@ function AdminCardFormPage() {
   const [file, setFile] = useState(null)
   const [filePreview, setFilePreview] = useState('')
   const [errors, setErrors] = useState({})
-  const [serverError, setServerError] = useState('')
+  const [serverError, setServerError] = useState(location.state?.saveError ?? '')
   const [customFiles] = useState(() => new Map())
   const saveSession = useRef({ id, uploads: new Map() })
   useEffect(() => () => { for (const url of customFiles.keys()) URL.revokeObjectURL(url) }, [customFiles])
@@ -226,16 +239,20 @@ function AdminCardFormPage() {
   // открыли ссылку на редактирование напрямую: грузим карточку с сервера
   useEffect(() => {
     if (isNew || card) return
+    let active = true
     getCard(id)
       .then((c) => {
+        if (!active) return
         setCard(c)
         setForm(toForm(c))
         setLoadStatus('ready')
       })
       .catch((e) => {
-        setLoadError(e.status === 404 ? 'Карточка не найдена (черновики здесь пока не открываются)' : e.message)
+        if (!active) return
+        setLoadError(e.status === 404 ? 'Карточка не найдена. Попробуйте открыть её из списка.' : e.message)
         setLoadStatus('error')
       })
+    return () => { active = false }
   }, [id, isNew, card])
 
   // превью выбранного файла
@@ -253,6 +270,11 @@ function AdminCardFormPage() {
   const setDate = (value) => {
     setForm((f) => ({ ...f, date: value }))
     setErrors((er) => ({ ...er, date: undefined }))
+  }
+
+  const setSchedule = (changes) => {
+    setForm((f) => ({ ...f, ...changes }))
+    setErrors((er) => ({ ...er, publishAt: undefined }))
   }
 
   const pickFile = (f) => {
@@ -277,7 +299,11 @@ function AdminCardFormPage() {
     ? [...typeOptions, { code: card.type, label: TYPE_NAMES[card.type] || card.type }]
     : typeOptions
 
-  const validate = () => {
+  const { scheduled, publishDate, publishTime } = form
+  const publishDateTime = publishDate && publishTime ? `${publishDate}T${publishTime}` : ''
+  const scheduleErrorId = errors.publishAt ? 'card-publish-error' : undefined
+
+  const validate = (publishAt) => {
     const er = {}
     if (!form.school) er.school = 'Выберите подразделение'
     if (!form.type) er.type = 'Выберите тип'
@@ -301,12 +327,19 @@ function AdminCardFormPage() {
       else if (!doc.content.some(node => node.type === 'image' || node.content?.length)) er.customPayload = 'Добавьте текст или изображение'
     }
     if (form.source.trim() && !/^https?:\/\/\S+$/i.test(form.source.trim())) er.source = 'Ссылка должна начинаться с http:// или https://'
+    if (scheduled) {
+      if (!Number.isFinite(publishAt) || toLocalDateTime(publishAt) !== publishDateTime) {
+        er.publishAt = 'Укажите дату и время публикации'
+      } else if (publishAt <= Date.now()) {
+        er.publishAt = 'Выберите дату и время в будущем'
+      }
+    }
     setErrors(er)
     return Object.keys(er).length === 0
   }
 
   // Тело запроса POST / PUT /admin/cards
-  const buildBody = (publishedAt) => {
+  const buildBody = (publishedAt, publishAt = null) => {
     const source = form.source.trim()
     const extraSources = card?.sources?.slice(1).map((s) => ({ title: s.title, url: s.url })) ?? []
     const body = {
@@ -317,6 +350,8 @@ function AdminCardFormPage() {
       content_format: form.type === 'CUSTOM' ? 'JSON' : (card?.content_format || 'PLAIN'),
       // «Сохранить и опубликовать»: у новой карточки дата публикации — сейчас
       published_at: publishedAt,
+      publish_at: publishAt,
+      tags: card?.tags ?? [],
       // PUT заменяет карточку целиком, поэтому картинки и источники отправляем снова
       image_ids: file ? [] : (card?.images ?? []).map((i) => i.id),
       sources: [],
@@ -396,24 +431,29 @@ function AdminCardFormPage() {
   const onSubmit = async (e) => {
     e.preventDefault()
     setServerError('')
-    if (!validate()) return
+    const savedSchedule = card?.publish_at && toLocalDateTime(card.publish_at) === publishDateTime ? card.publish_at : null
+    const publishTimestamp = scheduled ? Date.parse(savedSchedule ?? publishDateTime) : null
+    if (!validate(publishTimestamp)) return
 
     setSaving(true)
     const publishedAt = card?.published_at || new Date().toISOString()
+    const publishAt = scheduled
+      ? savedSchedule ?? new Date(publishTimestamp).toISOString()
+      : (card?.published_at && Date.parse(card.publish_at) <= Date.now() ? card.publish_at : null)
+    const body = buildBody(publishedAt, publishAt)
     let saved = null
     let imageUploaded = false
     try {
       if (form.type === 'CUSTOM') {
-        await saveCustom(buildBody(publishedAt), saveSession.current, customFiles, card?.images ?? [])
+        await saveCustom(body, saveSession.current, customFiles, card?.images ?? [])
         navigate(cardsList)
         return
       }
-      saved = isNew ? await createCard(buildBody(publishedAt)) : await updateCard(id, buildBody(publishedAt))
+      saved = isNew ? await createCard(body) : await updateCard(id, body)
       if (file) {
         const uploaded = await uploadCardImage(saved.id, file)
         imageUploaded = true
         if (form.type === 'PERSON' || (form.type === 'MEDIA' && form.mediaType === 'PHOTO')) {
-          const body = buildBody(publishedAt)
           if (form.type === 'PERSON') body.person_details.photo_asset_id = uploaded.id
           else body.media_details.asset_id = uploaded.id
           saved = await updateCard(saved.id, body)
@@ -423,11 +463,13 @@ function AdminCardFormPage() {
     } catch (err) {
       if (saved && file && !imageUploaded) {
         // сама карточка сохранилась, не загрузилась только картинка
-        setServerError(`Карточка сохранена, но картинку загрузить не удалось: ${err.message}`)
-        if (isNew) navigate({ pathname: `/admin/cards/${saved.id}`, search: location.search }, { replace: true })
+        const saveError = `Карточка сохранена, но картинку загрузить не удалось: ${err.message}`
+        setServerError(saveError)
+        if (isNew) navigate({ pathname: `/admin/cards/${saved.id}`, search: location.search }, { replace: true, state: { card: saved, saveError } })
       } else if (saved && imageUploaded) {
-        setServerError(`Карточка и изображение сохранены, но не удалось завершить привязку: ${err.message}`)
-        if (isNew) navigate({ pathname: `/admin/cards/${saved.id}`, search: location.search }, { replace: true })
+        const saveError = `Карточка и изображение сохранены, но не удалось завершить привязку: ${err.message}`
+        setServerError(saveError)
+        if (isNew) navigate({ pathname: `/admin/cards/${saved.id}`, search: location.search }, { replace: true, state: { card: saved, saveError } })
       } else if (err.status === 409) {
         setServerError('Такая карточка уже существует. Измените заголовок и попробуйте сохранить ещё раз.')
       } else {
@@ -608,9 +650,30 @@ function AdminCardFormPage() {
 
           <section className="panel publish">
             <h2 className="panel__title">Публикация</h2>
+            <fieldset className="publish__schedule" disabled={saving}>
+              <label className="publish__checkbox">
+                <input type="checkbox" checked={scheduled} onChange={(event) => setSchedule({ scheduled: event.target.checked })} />
+                Публикация по расписанию
+              </label>
+              {scheduled && (
+                <>
+                  <div className="field-row">
+                    <Field htmlFor="card-publish-date" label="Дата публикации" required>
+                      <CalendarDatePicker id="card-publish-date" value={publishDate} onChange={(value) => setSchedule({ publishDate: value })}
+                        hasError={Boolean(errors.publishAt)} describedBy={scheduleErrorId} />
+                    </Field>
+                    <Field htmlFor="card-publish-time" label="Время публикации" required className={errors.publishAt ? 'field--error' : ''}>
+                      <input type="time" id="card-publish-time" value={publishTime} onChange={(event) => setSchedule({ publishTime: event.target.value })}
+                        aria-invalid={Boolean(errors.publishAt)} aria-describedby={scheduleErrorId} />
+                    </Field>
+                  </div>
+                  {errors.publishAt && <p className="field__error" id={scheduleErrorId} role="alert">{errors.publishAt}</p>}
+                </>
+              )}
+            </fieldset>
             {serverError && <div className="notice notice--error" role="alert">{serverError}</div>}
             <button type="submit" className="btn btn--green btn--block btn--lg" disabled={saving}>
-              {saving ? 'Сохраняем…' : 'Сохранить и опубликовать'}
+              {saving ? 'Сохраняем…' : scheduled ? 'Сохранить расписание' : 'Сохранить и опубликовать'}
             </button>
             <div className={`publish__row${isNew ? '' : ' publish__row--two'}`}>
               {isNew ? (
@@ -623,6 +686,7 @@ function AdminCardFormPage() {
               )}
             </div>
           </section>
+          {!isNew && <CardHistory cardId={id} />}
         </div>
       </form>
       <ConfirmDialog

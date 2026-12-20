@@ -26,7 +26,7 @@ function formatDate(date) {
   }).format(date)
 }
 
-function CalendarDatePicker({ value, onChange, hasError = false }) {
+function CalendarDatePicker({ id, value, onChange, hasError = false, describedBy }) {
   const [open, setOpen] = useState(false)
   const [view, setView] = useState(() => parseDate(value) || new Date())
   const rootRef = useRef(null)
@@ -74,10 +74,13 @@ function CalendarDatePicker({ value, onChange, hasError = false }) {
   return (
     <div className={`date-picker${hasError ? ' date-picker--error' : ''}`} ref={rootRef}>
       <button
+        id={id}
         type="button"
         className={`date-picker__trigger${value ? '' : ' date-picker__trigger--empty'}`}
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-invalid={hasError || undefined}
+        aria-describedby={describedBy}
         onClick={toggleCalendar}
       >
         <span>{selected ? formatDate(selected) : 'ДД.ММ.ГГГГ'}</span>

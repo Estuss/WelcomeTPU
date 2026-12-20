@@ -53,9 +53,19 @@ export async function downloadBackup() {
   URL.revokeObjectURL(url)
 }
 
-// В админском API нет GET /admin/cards/{id}, поэтому для редактирования
-// берём публичную карточку. Черновики так не откроются (будет 404).
-export const getCard = (id) => apiGet(`/cards/${id}`)
+export const getCardHistory = (id) => apiGet(`/admin/cards/${encodeURIComponent(id)}/history`)
+
+export async function getCard(id) {
+  try {
+    return await apiGet(`/cards/${encodeURIComponent(id)}`)
+  } catch (error) {
+    if (error.status !== 404) throw error
+    // У черновиков и запланированных карточек нет публичной страницы.
+    const revisions = await getCardHistory(id)
+    if (revisions[0]?.snapshot) return revisions[0].snapshot
+    throw error
+  }
+}
 
 export const createCard = (body) => apiPost('/admin/cards', body)
 export const updateCard = (id, body) => apiPut(`/admin/cards/${id}`, body)

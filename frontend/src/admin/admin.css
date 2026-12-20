@@ -337,6 +337,7 @@
   overflow: hidden;
 }
 .acard__author { margin: 6px 0 10px; font-size: 13px; color: #555; overflow-wrap: anywhere; }
+.acard__schedule { margin: 0 0 6px; color: #385f4a; font-size: 13px; font-weight: 600; }
 .acard__actions { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .acard__actions .btn { width: 100%; min-width: 0; padding: 0 8px; }
 
@@ -535,7 +536,8 @@
   cursor: pointer;
 }
 .date-picker__clear:hover { border-color: var(--green); background: #e8f6ec; }
-.field--error .date-picker__trigger { border-color: #e53935; }
+.field--error .date-picker__trigger,
+.date-picker--error .date-picker__trigger { border-color: #e53935; }
 .field--error input,
 .field--error textarea,
 .field--error select { border-color: #e53935; }
@@ -584,6 +586,22 @@
 .publish__row--two { grid-template-columns: 1fr 1fr; }
 .publish__row .btn { height: 32px; font-size: 14px; }
 .publish .btn--lg { height: 32px; font-size: 16px; }
+.publish__schedule { min-width: 0; padding: 0; margin: 0 0 16px; border: 0; }
+.publish__checkbox { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.publish__checkbox input { margin: 0; accent-color: var(--green); }
+.publish__schedule .field-row { margin-top: 12px; }
+.publish__schedule .field { min-width: 0; margin-bottom: 0; }
+.publish__schedule .date-picker__popover { left: auto; right: 0; }
+
+.card-history > summary { cursor: pointer; font-size: 18px; font-weight: 700; }
+.card-history__list { list-style: none; margin: 16px 0 0; padding: 0; max-height: 480px; overflow-y: auto; }
+.card-history__list li { padding: 12px 0; border-top: 1px solid var(--a-border); }
+.card-history__meta { display: flex; flex-wrap: wrap; gap: 4px 12px; color: #59645d; font-size: 13px; margin-top: 4px; }
+.card-history__changes { margin: 6px 0 0; font-size: 14px; }
+.card-history__snapshot { margin-top: 8px; overflow-wrap: anywhere; font-size: 14px; }
+.card-history__snapshot summary { cursor: pointer; color: #0b7a39; }
+.card-history__snapshot p { margin: 6px 0 0; }
+.card-history__text { white-space: pre-wrap; }
 
 .notice {
   margin: 0 0 16px;
@@ -647,6 +665,8 @@
   .publish .btn--lg { height: 48px; border-radius: 10px; font-size: 18px; }
   .publish__row .btn { height: 48px; border-radius: 10px; font-size: 18px; }
   .publish .panel__title { display: none; }
+  .publish__schedule .date-picker__popover { left: 0; right: auto; }
+  .card-history { margin-top: 16px; }
 }
 
 .published-preview { padding: 16px; border-radius: 12px; background: var(--bg); overflow: hidden; }
