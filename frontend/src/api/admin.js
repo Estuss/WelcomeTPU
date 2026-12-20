@@ -25,6 +25,12 @@ export function getAdminCards({ page = 0, search, type, schoolId, published, sor
 
 // GET /admin/backup — файл .sql с копией базы. Скачиваем через blob,
 // чтобы при ошибке показать сообщение, а не уходить на страницу с JSON.
+export function importCardBackup(file) {
+  const form = new FormData()
+  form.append('file', file)
+  return apiUpload('/admin/backup/import', form)
+}
+
 export async function downloadBackup() {
   let response
   try {
