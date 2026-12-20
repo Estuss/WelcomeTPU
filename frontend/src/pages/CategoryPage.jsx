@@ -5,6 +5,9 @@ import { ArrowLeft, ArrowRight } from '../components/Icons'
 import { getCategoryCards, upcomingEvents } from '../api/cards'
 import mainBuilding from '../assets/photo.jpg'
 import reactor from '../assets/cards/reactor.jpg'
+import itrLab from '../assets/itr/robotics-lab.jpg'
+import itrTeam from '../assets/itr/ascentway-team.jpg'
+import itrLearning from '../assets/itr/study-programmes.jpg'
 import './category.css'
 
 const university = 'Томский политехнический университет'
@@ -12,6 +15,11 @@ const description = 'Томский политехнический универ�
 const universityPhotos = [
   { url: mainBuilding, alt: 'Главный корпус Томского политехнического университета' },
   { url: reactor, alt: 'Исследовательский реактор ТПУ' },
+]
+const itrPhotos = [
+  { url: itrLab, alt: 'Практическая подготовка в лаборатории промышленной робототехники ИШИТР' },
+  { url: itrTeam, alt: 'Студенты ИШИТР на хакатоне U-NOVUS «Система Хак»' },
+  { url: itrLearning, alt: 'Фотография из публикации ИШИТР об образовательных программах' },
 ]
 const historyUrl = 'https://tpu.ru/university/history/'
 
@@ -23,9 +31,21 @@ function ImagePlaceholder() {
   return <svg className="category-placeholder" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="3"/><circle cx="11" cy="11" r="3"/><path d="m4 26 10-10 5 5 4-5 5 5"/></svg>
 }
 
-function UniversityHero() {
+function HeroGallery({ photos, label }) {
   const [index, setIndex] = useState(0)
-  const current = universityPhotos[index]
+  const current = photos[index]
+  return <div className="category-gallery" role="group" aria-label={label}>
+    <img src={current.url} alt={current.alt} />
+    <div className="category-gallery-controls">
+      <Arrow back onClick={() => setIndex((i) => (i - 1 + photos.length) % photos.length)} />
+      <span className="category-dots">{photos.map((image, i) => <button key={image.url} type="button" aria-label={`Фото ${i + 1}`}
+        aria-pressed={i === index} onClick={() => setIndex(i)} />)}</span>
+      <Arrow onClick={() => setIndex((i) => (i + 1) % photos.length)} />
+    </div>
+  </div>
+}
+
+function UniversityHero() {
   return <section className="category-hero">
     <div className="category-intro">
       <div className="category-kicker">Об университете</div>
@@ -35,14 +55,7 @@ function UniversityHero() {
         <External href="https://tpu.ru/">ТПУ в цифрах</External>
       </div>
     </div>
-    <div className="category-gallery">
-      <img src={current.url} alt={current.alt} />
-      <div className="category-gallery-controls">
-        <Arrow back onClick={() => setIndex((i) => (i - 1 + universityPhotos.length) % universityPhotos.length)}/>
-        <span className="category-dots">{universityPhotos.map((image, i) => <button key={image.url} type="button" aria-label={`Фото ${i + 1}`} aria-pressed={i === index} onClick={() => setIndex(i)} />)}</span>
-        <Arrow onClick={() => setIndex((i) => (i + 1) % universityPhotos.length)}/>
-      </div>
-    </div>
+    <HeroGallery photos={universityPhotos} label="Фотографии Томского политеха" />
   </section>
 }
 
@@ -52,13 +65,13 @@ function SchoolHero({ school }) {
       {school.description && <p>{school.description}</p>}
       {school.siteUrl && <External className="category-primary" href={school.siteUrl}>Официальный сайт школы</External>}
     </div>
-    <div className="category-school-logo">{school.wordmark ? (
+    {school.shortName === 'ИШИТР' ? <HeroGallery photos={itrPhotos} label="Фотографии ИШИТР" /> : <div className="category-school-logo">{school.wordmark ? (
       <img
         className={`${school.logo !== school.wordmark ? 'category-school-logo__wordmark' : ''}${school.logoOnDark ? ' school-logo--dark' : ''}`}
         src={school.wordmark}
         alt={`Логотип ${school.name}`}
       />
-    ) : <ImagePlaceholder />}</div>
+    ) : <ImagePlaceholder />}</div>}
   </section>
 }
 
@@ -88,7 +101,7 @@ function Facts({ cards, isSchool, status }) {
   </section>
 }
 
-function Events({ events, isSchool, status }) {
+function Events({ events, isSchool, schoolLabel, status }) {
   const [position, setPosition] = useState(0)
   const rail = useRef(null)
   function scroll(direction) {
@@ -99,7 +112,7 @@ function Events({ events, isSchool, status }) {
   return <section className="category-section category-events">
     <div className="category-section-head"><h2>Ближайшие мероприятия</h2>{!isSchool && <External href="https://tpu.ru/">Календарь событий</External>}</div>
     {events.length ? <><div className="category-event-grid" ref={rail} onScroll={() => { const el = rail.current; setPosition(el.scrollLeft / Math.max(1, el.scrollWidth - el.clientWidth)) }}>
-      {events.map(event => <PublishedCard key={event.id} card={event} />)}
+      {events.map(event => <PublishedCard key={event.id} card={event} schoolLabel={schoolLabel} />)}
     </div>{events.length > 1 && <div className="category-event-controls"><Arrow back onClick={() => scroll(-1)} disabled={position < 0.01}/><Arrow onClick={() => scroll(1)} disabled={position > 0.99}/></div>}</> : <p className="category-empty">{status === 'loading' ? 'Загрузка мероприятий…' : status === 'error' ? 'Не удалось загрузить мероприятия' : 'Предстоящих мероприятий пока нет'}</p>}
   </section>
 }
@@ -130,7 +143,8 @@ function CategoryContent({ schoolId }) {
     {status === 'loading' && <p className="category-empty">Загрузка…</p>}
     {status === 'error' && <div className="category-empty"><p>Не удалось загрузить данные. {schoolError || data.error}</p><button className="state__btn" onClick={retry}>Попробовать ещё раз</button></div>}
     <Facts cards={facts} isSchool={Boolean(schoolId)} status={data.status}/>
-    <Events events={upcomingEvents(data.cards)} isSchool={Boolean(schoolId)} status={data.status}/>
+    <Events events={upcomingEvents(data.cards)} isSchool={Boolean(schoolId)}
+      schoolLabel={schoolId ? school?.shortName || school?.name : 'ТПУ · Общее'} status={data.status}/>
   </div>
 }
 export default function CategoryPage() {

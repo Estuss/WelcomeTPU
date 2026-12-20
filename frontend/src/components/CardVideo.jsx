@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react'
+
 function embedUrl(url) {
   const { hostname, pathname, searchParams } = url
   if (hostname === 'rutube.ru' || hostname === 'www.rutube.ru') {
@@ -27,15 +29,35 @@ function embedUrl(url) {
   return null
 }
 
-export default function CardVideo({ url, title, poster }) {
+export default function CardVideo({ url, title, poster, cover = false, caption }) {
+  const [opened, setOpened] = useState(false)
+  const player = useRef(null)
+  useEffect(() => {
+    if (opened) player.current?.focus()
+  }, [opened])
   if (!url) return null
   const parsed = new URL(url)
   const embed = embedUrl(parsed)
-  return <div className="card-video">
-    {embed && <iframe src={embed} title={`Видео: ${title}`} loading="lazy"
-      allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen />}
-    {!embed && /\.(mp4|webm|ogv)$/i.test(parsed.pathname) &&
-      <video src={url} controls playsInline preload="none" poster={poster || undefined} aria-label={`Видео: ${title}`} />}
+  const direct = /\.(mp4|webm|ogv)$/i.test(parsed.pathname)
+  if (cover && !opened) {
+    const preview = <>
+      {poster && <img className="card-video-cover__poster" src={poster} alt="" />}
+      <span className="card-video-cover__label">Видео</span>
+      <span className="card-video-cover__play" aria-hidden="true">▶</span>
+      <span className="card-video-cover__caption">{caption || title}</span>
+    </>
+    const label = `Смотреть видео: ${title}`
+    return embed || direct
+      ? <button type="button" className="card-video-cover" onClick={() => setOpened(true)} aria-label={label}>{preview}</button>
+      : <a className="card-video-cover" href={url} target="_blank" rel="noreferrer" aria-label={label}>{preview}</a>
+  }
+  const playerUrl = embed && new URL(embed)
+  if (playerUrl && opened) playerUrl.searchParams.set('autoplay', '1')
+  return <div className="card-video" ref={player} tabIndex={opened ? -1 : undefined}>
+    {playerUrl && <iframe src={playerUrl.href} title={`Видео: ${title}`} loading="lazy"
+      allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />}
+    {!embed && direct &&
+      <video src={url} controls playsInline autoPlay={opened} preload="none" poster={poster || undefined} aria-label={`Видео: ${title}`} />}
     <a href={url} target="_blank" rel="noreferrer">Открыть видео</a>
   </div>
 }

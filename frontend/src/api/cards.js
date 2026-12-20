@@ -33,7 +33,10 @@ export function toCard(dto) {
   card.imageUrl ||= dto.person_details?.photo?.url || details?.asset?.url
     || (details?.media_type === 'PHOTO' && webUrl(details.external_url) ? details.external_url : null)
   const videoUrl = dto.video_url || (details?.media_type === 'VIDEO' ? details.external_url : null)
-  if (webUrl(videoUrl)) card.videoUrl = videoUrl
+  if (webUrl(videoUrl)) {
+    card.videoUrl = videoUrl
+    card.videoCaption = details?.caption
+  }
 
   if (dto.type === 'CUSTOM') {
     card.customPayload = dto.custom_details?.payload
