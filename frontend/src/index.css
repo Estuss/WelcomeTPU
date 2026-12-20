@@ -403,6 +403,24 @@ button { font-family: inherit; }
 }
 .card__side img, .card__mobile-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
+.card-qr {
+  display: grid;
+  width: min(240px, 100%);
+  justify-items: center;
+  overflow: hidden;
+  border: 1px solid #dce1dd;
+  border-radius: 12px;
+  margin: 16px 0;
+  background: #fff;
+  color: #067442;
+  text-decoration: none;
+  font-weight: 650;
+}
+.category-fact-art > .card-qr { width: min(240px, calc(100% - 32px)); }
+.card-qr > svg { display: block; width: 100%; height: auto; }
+.card-qr > span { display: flex; gap: 6px; align-items: center; padding: 0 12px 12px; }
+.card-qr:hover > span { text-decoration: underline; }
+
 .ph { width: 100%; height: 100%; background: #d9d9d9; }
 .ph svg { width: 100%; height: 100%; display: block; }
 .ph line { stroke: #8a8a8a; stroke-width: 1; }

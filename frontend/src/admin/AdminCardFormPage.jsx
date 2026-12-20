@@ -6,7 +6,7 @@ import { ArrowLeft } from '../components/Icons'
 
 import { emptyPayload, readDocument, webUrl } from '../custom/model'
 import { saveCustom } from '../custom/saveCustom'
-import { toCard } from '../api/cards'
+import { qrUrlError, toCard } from '../api/cards'
 import CardPreview from './CardPreview'
 import CalendarDatePicker from './CalendarDatePicker'
 import { TYPE_NAMES, isPublicationScheduled, toLocalDateTime } from './format'
@@ -320,7 +320,10 @@ function AdminCardForm({ id }) {
     if (form.type === 'PERSON' && !form.personName.trim()) er.personName = 'Введите имя человека'
     if (form.type === 'MEDIA' && form.mediaUrl.trim() && !/^https?:\/\/\S+$/i.test(form.mediaUrl.trim())) er.mediaUrl = 'Ссылка должна начинаться с http:// или https://'
     if (form.type === 'MEDIA' && !form.mediaUrl.trim() && !file && !existingImage) er.mediaUrl = 'Добавьте ссылку на медиа или загрузите изображение'
-    if (form.type === 'QR' && !/^https?:\/\/\S+$/i.test(form.qrTargetUrl.trim())) er.qrTargetUrl = 'Укажите ссылку, начинающуюся с http:// или https://'
+    if (form.type === 'QR') {
+      const error = qrUrlError(form.qrTargetUrl.trim())
+      if (error) er.qrTargetUrl = error
+    }
     if (form.type === 'CUSTOM') {
       const doc = readDocument(form.customPayload, customFiles)
       if (!doc) er.customPayload = 'Проверьте формат документа и адреса ссылок'
@@ -599,7 +602,9 @@ function AdminCardForm({ id }) {
 
           {form.type === 'QR' && (
             <Field label="Целевая ссылка QR-кода" required error={errors.qrTargetUrl}>
-              <input type="url" placeholder="https://..." value={form.qrTargetUrl} onChange={set('qrTargetUrl')} />
+              <input type="url" placeholder="https://..." maxLength={1024} value={form.qrTargetUrl}
+                onChange={set('qrTargetUrl')} aria-describedby="qr-url-hint" />
+              <small id="qr-url-hint">QR-код появится в предпросмотре после ввода ссылки. Картинку загружать не нужно.</small>
             </Field>
           )}
 
