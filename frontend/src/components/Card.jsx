@@ -1,4 +1,5 @@
 import CustomDocument from '../custom/CustomDocument'
+import CardQr from './CardQr'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from './Icons'
 
@@ -77,6 +78,7 @@ function Card({ card }) {
         <div className="card__label">{label}</div>
         <h2 className="card__title">{card.title}</h2>
         <p className="card__text">{card.text}</p>
+        {card.qrTargetUrl && <CardQr url={card.qrTargetUrl} />}
         {card.sourceUrl && <ExtLink href={card.sourceUrl}>Источник</ExtLink>}
       </div>
       {card.imageUrl && <div className="card__side"><img src={card.imageUrl} alt="" /></div>}

@@ -1,4 +1,12 @@
 import { apiGet } from './client'
+import { webUrl } from '../custom/model'
+
+export function qrUrlError(url) {
+  if (!webUrl(url) || /\s/.test(url)) return 'Укажите корректную ссылку, начинающуюся с http:// или https://'
+  // Ограничение API и ёмкость самого большого QR-кода в байтовом режиме (уровень L).
+  if (url.length > 1024 || new TextEncoder().encode(url).length > 2953) return 'Ссылка слишком длинная для QR-кода'
+  return ''
+}
 
 const dateFmt = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -45,7 +53,10 @@ export function toCard(dto) {
   }
 
   if (dto.type === 'QR' && dto.qr_details) {
-    card.sourceUrl = dto.qr_details.target_url
+    const url = dto.qr_details.target_url
+    if (!qrUrlError(url)) card.qrTargetUrl = url
+    else if (!card.sourceUrl && webUrl(url)) card.sourceUrl = url
+    if (card.qrTargetUrl === card.sourceUrl) card.sourceUrl = null
   }
 
   return card
