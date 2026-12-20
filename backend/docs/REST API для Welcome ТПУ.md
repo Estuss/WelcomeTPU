@@ -134,7 +134,7 @@ Spring Boot ProblemDetail (RFC 7807)
 - Все пути `/api/v1/admin/**` — только для администраторов.
 - Все остальные пути (`/api/v1/schools/**`, `/api/v1/cards/**`, `/api/v1/auth/**`, `/assets/**`, `/swagger-ui/**`, `/v3/api-docs/**`) — публичные.
 - Токен передаётся в **`HttpOnly` cookie** `access_token`. На клиенте не хранится и не читается JS.
-- Схема токена — **JWT**, подпись **HMAC-SHA256**, срок жизни **1 час**, без `refresh` (при истечении — повторный OAuth-вход).
+- Схема токена — **JWT**, подпись **HMAC-SHA256**, срок жизни по умолчанию **24 часа**, без `refresh` (при истечении — повторный OAuth-вход).
 
 ### 2.2. OAuth-флоу через `oauth.tpu.ru`
 
@@ -184,7 +184,7 @@ Spring Boot ProblemDetail (RFC 7807)
 **Передача:** cookie `access_token`:
 
 ```
-Set-Cookie: access_token=<jwt>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=3600
+Set-Cookie: access_token=<jwt>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=86400
 ```
 
 **Параметры безопасности:**
@@ -192,7 +192,7 @@ Set-Cookie: access_token=<jwt>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=
 - `HttpOnly` — недоступно из JS.
 - `Secure` — только по HTTPS.
 - `SameSite=Lax` ограничивает отправку cookie при межсайтовых запросах.
-- `Max-Age=3600` — час.
+- `Max-Age=86400` — 24 часа по умолчанию. Срок cookie и JWT задаёт `auth.jwt.ttl-seconds`.
 
 ### 2.6. Эндпоинты аутентификации
 
@@ -216,7 +216,7 @@ Set-Cookie: access_token=<jwt>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=
 
 ```
 Location: https://welcome.tpu.ru/admin
-Set-Cookie: access_token=<jwt>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=3600
+Set-Cookie: access_token=<jwt>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=86400
 ```
 
 **Ошибки:** `403 Forbidden` невалидный `state` или `user_id` не в `admin_users`.  

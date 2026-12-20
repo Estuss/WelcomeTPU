@@ -53,7 +53,7 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SECRET_FILE = os.path.join(ROOT, ".secret", "backend-oauth.properties")
 DEFAULT_BASE_URL = "http://localhost:8080"
-JWT_TTL = 3600  # 1 час, как auth.jwt.ttl-seconds в application.properties
+JWT_TTL = 3600  # Срок токена, который выпускает скрипт для импорта.
 
 
 def read_jwt_secret() -> str:

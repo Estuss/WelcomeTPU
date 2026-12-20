@@ -22,13 +22,17 @@ public class JwtService {
     private final long ttlSeconds;
 
     public JwtService(@Value("${auth.jwt.secret}") String secret,
-                      @Value("${auth.jwt.ttl-seconds:3600}") long ttlSeconds) {
+                      @Value("${auth.jwt.ttl-seconds}") long ttlSeconds) {
         if (secret == null || secret.length() < 32) {
             throw new IllegalStateException(
                     "auth.jwt.secret не задан или короче 32 символов (см. .secret/backend-oauth.properties)");
         }
         this.secret = secret.getBytes(StandardCharsets.UTF_8);
         this.ttlSeconds = ttlSeconds;
+    }
+
+    long ttlSeconds() {
+        return ttlSeconds;
     }
 
     public record AuthUser(long userId, String username, boolean admin) {
