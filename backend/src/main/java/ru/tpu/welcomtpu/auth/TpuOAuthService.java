@@ -110,6 +110,14 @@ public class TpuOAuthService {
                 || (username != null && adminUsernames.contains(username));
     }
 
+    public Set<Long> configuredAdminIds() {
+        return Set.copyOf(adminUserIds);
+    }
+
+    public Set<String> configuredAdminUsernames() {
+        return Set.copyOf(adminUsernames);
+    }
+
     /** Валиден ли state, выданный нами в /auth/login (одноразовый). */
     public boolean consumeState(String state) {
         if (state == null) {

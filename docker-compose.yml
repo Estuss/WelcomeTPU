@@ -35,6 +35,7 @@ services:
       # TODO: заменить на none + Flyway-миграции
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      CSRF_ENABLED: ${CSRF_ENABLED:-${AUTH_CSRF_ENABLED:-true}}
       # structured (JSON) logs to stdout for docker log parsing
       LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
       # RAG assistant (off by default; see application.properties ai.*)

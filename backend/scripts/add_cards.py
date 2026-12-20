@@ -41,6 +41,7 @@ import argparse
 import base64
 import hashlib
 import hmac
+import http.cookiejar
 import json
 import mimetypes
 import os
@@ -87,7 +88,23 @@ def make_admin_jwt(secret: str, user_id: int, username: str = "card-script") -> 
     return f"{header}.{payload_b64}.{b64url(sig)}"
 
 
-def request(base_url: str, method: str, path: str, token: str,
+def csrf_headers(base_url: str) -> dict[str, str]:
+    cookies = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookies))
+    with opener.open(base_url.rstrip("/") + "/api/v1/auth/csrf") as response:
+        if response.status == 204:
+            return {}
+        csrf = json.load(response)
+
+    upload = urllib.request.Request(base_url.rstrip("/") + "/api/v1/admin/cards")
+    cookies.add_cookie_header(upload)
+    session_cookie = upload.get_header("Cookie")
+    if not session_cookie:
+        sys.exit("Сервер не выдал cookie сессии CSRF для запросов к этому адресу")
+    return {"Cookie": session_cookie, csrf["header_name"]: csrf["token"]}
+
+
+def request(base_url: str, method: str, path: str, auth_headers: dict[str, str],
             body: dict | None = None, file_path: str | None = None,
             alt_text: str | None = None, dry_run: bool = False):
     url = base_url.rstrip("/") + path
@@ -114,13 +131,13 @@ def request(base_url: str, method: str, path: str, token: str,
         parts.append(f"--{boundary}--\r\n".encode())
         data = b"".join(parts)
         headers = {
-            "Cookie": f"access_token={token}",
+            **auth_headers,
             "Content-Type": f"multipart/form-data; boundary={boundary}",
         }
     else:
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
         headers = {
-            "Cookie": f"access_token={token}",
+            **auth_headers,
             "Content-Type": "application/json; charset=utf-8",
         }
 
@@ -168,6 +185,15 @@ def main() -> int:
     token = make_admin_jwt(read_jwt_secret(), args.user_id)
     if args.dry_run:
         print(f"[dry-run] JWT: {token}\n")
+    auth_headers = {"Cookie": f"access_token={token}"}
+    if not args.dry_run and cards:
+        try:
+            csrf = csrf_headers(args.base_url)
+        except (urllib.error.URLError, ValueError, KeyError) as error:
+            sys.exit(f"Не удалось получить CSRF-токен: {error}")
+        if csrf:
+            csrf["Cookie"] = f"{auth_headers['Cookie']}; {csrf['Cookie']}"
+            auth_headers = csrf
 
     ok = fail = 0
     for i, card in enumerate(cards, 1):
@@ -175,14 +201,14 @@ def main() -> int:
         images = card.pop("images", []) or []
 
         status, resp = request(args.base_url, "POST", "/api/v1/admin/cards",
-                               token, body=card, dry_run=args.dry_run)
+                               auth_headers, body=card, dry_run=args.dry_run)
         if status == 201:
             card_id = resp.get("id", "?")
             print(f"[{i}/{len(cards)}] OK   {status} «{card['title']}» id={card_id}")
             ok += 1
             for img in images:
                 s2, r2 = request(args.base_url, "POST",
-                                 f"/api/v1/admin/cards/{card_id}/images", token,
+                                 f"/api/v1/admin/cards/{card_id}/images", auth_headers,
                                  file_path=img["path"],
                                  alt_text=img.get("alt_text"), dry_run=args.dry_run)
                 if s2 == 201:

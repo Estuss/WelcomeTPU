@@ -1,6 +1,14 @@
 // Базовый адрес API. В dev-режиме запросы идут через proxy из vite.config.js,
 // на сервере их проксирует nginx (см. nginx.conf).
 const BASE = '/api/v1'
+let csrfRequest
+
+function getCsrfToken() {
+  if (!csrfRequest) {
+    csrfRequest = request('GET', '/auth/csrf').finally(() => { csrfRequest = undefined })
+  }
+  return csrfRequest
+}
 
 export class ApiError extends Error {
   constructor(message, status, fields = []) {
@@ -19,7 +27,11 @@ async function request(method, path, { params = {}, json, form } = {}) {
 
   const headers = {}
   let body
-  if (method !== 'GET') headers['X-Requested-With'] = 'XMLHttpRequest' // для проверки на бэке
+  if (method !== 'GET') {
+    headers['X-Requested-With'] = 'XMLHttpRequest'
+    const csrf = await getCsrfToken()
+    if (csrf) headers[csrf.header_name] = csrf.token
+  }
   if (json !== undefined) {
     headers['Content-Type'] = 'application/json'
     body = JSON.stringify(json)

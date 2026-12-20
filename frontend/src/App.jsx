@@ -10,6 +10,7 @@ import NotFoundPage from './pages/NotFoundPage'
 import AdminLayout from './admin/AdminLayout'
 import AdminLoginPage from './admin/AdminLoginPage'
 import AdminCardsPage from './admin/AdminCardsPage'
+import AdminUsersPage from './admin/AdminUsersPage'
 import AdminCardFormPage from './admin/AdminCardFormPage'
 
 // Обычный сайт: шапка Welcome TPU и страница внутри
@@ -49,6 +50,7 @@ function App() {
       <Route path="/admin/login" element={<AdminLoginPage />} />
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<AdminCardsPage />} />
+        <Route path="admins" element={<AdminUsersPage />} />
         <Route path="cards/new" element={<AdminCardFormPage />} />
         <Route path="cards/:id" element={<AdminCardFormPage />} />
       </Route>

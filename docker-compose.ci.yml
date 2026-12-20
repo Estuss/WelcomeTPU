@@ -3,7 +3,7 @@ services:
     environment:
       SPRING_CONFIG_IMPORT: ""
       AUTH_JWT_SECRET: "ci-only-test-key-not-for-production-1234567890"
-      AUTH_ADMIN_USER_IDS: ""
+      AUTH_ADMIN_USER_IDS: "1"
       AUTH_ADMIN_USERNAMES: ""
       AUTH_COOKIE_SECURE: "false"
       AUTH_CODEX_DRAFT_TOKEN_SHA256: ${AUTH_CODEX_DRAFT_TOKEN_SHA256:-}

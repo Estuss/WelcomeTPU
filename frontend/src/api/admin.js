@@ -7,6 +7,10 @@ export const getMe = () => apiGet('/auth/me')
 export const getLoginUrl = () => apiGet('/auth/login').then((r) => r.authorization_url)
 export const logout = () => apiPost('/auth/logout')
 
+export const getAdministrators = () => apiGet('/admin/admins')
+export const addAdministrator = (userId) => apiPost('/admin/admins', { user_id: userId })
+export const deleteAdministrator = (userId) => apiDelete(`/admin/admins/${encodeURIComponent(userId)}`)
+
 // ---------- карточки ----------
 export const PAGE_SIZE = 9
 

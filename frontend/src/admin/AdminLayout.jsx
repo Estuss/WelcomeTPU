@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom'
 import AdminHeader from './AdminHeader'
 import { downloadBackup, getMe, logout } from '../api/admin'
 import './admin.css'
@@ -7,6 +7,7 @@ import './admin.css'
 // Обёртка для всех страниц админки: проверяет вход и рисует шапку.
 function AdminLayout() {
   const navigate = useNavigate()
+  const isCardEditor = useMatch('/admin/cards/*')
   const cardsListScroll = useRef(null)
   const cardsListNavigation = useMemo(() => ({
     rememberScroll(search) {
@@ -88,6 +89,12 @@ function AdminLayout() {
       >
         <button className="btn btn--green btn--header" onClick={onLogout}>Выйти</button>
       </AdminHeader>
+      <nav className="admin-tabs" aria-label="Разделы админ-панели">
+        <NavLink to="/admin" end className={({ isActive }) => isActive || isCardEditor ? 'admin-tabs__active' : undefined}>
+          Карточки
+        </NavLink>
+        <NavLink to="/admin/admins">Администраторы</NavLink>
+      </nav>
       <main className="admin-main">
         <Outlet context={cardsListNavigation} />
       </main>

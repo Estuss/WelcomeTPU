@@ -1124,6 +1124,32 @@
       ]
     }
   ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const adminToken = pm.variables.get('adminToken');",
+          "const cookie = pm.variables.replaceIn(pm.request.headers.get('Cookie') || '');",
+          "if (adminToken && cookie === 'access_token=' + adminToken && /^(POST|PUT|PATCH|DELETE)$/.test(pm.request.method) && pm.request.url.getPath().startsWith('/api/v1/admin/')) {",
+          "    pm.sendRequest(pm.variables.get('baseUrl') + '/api/v1/auth/csrf', (error, response) => {",
+          "        if (error) throw error;",
+          "        if (response.code === 204) return;",
+          "        pm.expect(response.code).to.equal(200);",
+          "        const csrf = response.json();",
+          "        const setCookie = response.headers.get('Set-Cookie');",
+          "        if (setCookie) pm.collectionVariables.set('csrfSession', setCookie.split(';')[0]);",
+          "        const session = pm.collectionVariables.get('csrfSession');",
+          "        pm.expect(session).to.be.a('string');",
+          "        pm.request.headers.upsert({ key: 'Cookie', value: cookie + '; ' + session });",
+          "        pm.request.headers.upsert({ key: csrf.header_name, value: csrf.token });",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ],
   "variable": [
     {
       "key": "baseUrl",

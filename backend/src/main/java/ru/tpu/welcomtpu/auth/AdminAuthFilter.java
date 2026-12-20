@@ -10,6 +10,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import ru.tpu.welcomtpu.service.AdminUserService;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -21,9 +22,7 @@ import java.util.HexFormat;
  * Защита /api/v1/admin/** с JWT-cookie access_token. Отдельный маршрут
  * создания черновиков Codex требует собственный токен интеграции.
  * 401 — нет/просрочен токен; 403 — токен валиден, но не админ.
- * Права определяются клеймом JWT (токен выдаётся только админам в /auth/callback,
- * где проверка идёт по env-спискам и таблице admins). Отзыв прав из таблицы
- * действует со следующего входа (JWT живёт <= 1 часа).
+ * Права проверяются по клейму JWT, стартовой конфигурации и таблице admins.
  */
 @Component
 @Order(2)
@@ -33,6 +32,7 @@ public class AdminAuthFilter extends OncePerRequestFilter {
     public static final String CODEX_DRAFTS_PATH = "/api/v1/integrations/codex/card-drafts";
 
     private final AuthController authController;
+    private final AdminUserService adminUsers;
 
     @Value("${auth.codex-draft-token-sha256:}")
     private String codexDraftTokenHash;
@@ -41,7 +41,7 @@ public class AdminAuthFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
-        String path = request.getRequestURI();
+        String path = request.getServletPath();
         if (CODEX_DRAFTS_PATH.equals(path) && "POST".equals(request.getMethod())) {
             if (codexDraftTokenHash.isBlank()) {
                 response.sendError(HttpStatus.NOT_FOUND.value());
@@ -65,11 +65,14 @@ public class AdminAuthFilter extends OncePerRequestFilter {
                 response.sendError(HttpStatus.UNAUTHORIZED.value(), "Нет действительной сессии");
                 return;
             }
-            if (isAdminPath && !user.get().admin()) {
+            var identity = user.get();
+            boolean isAdmin = identity.admin() && adminUsers.isAdmin(identity.userId(), identity.username());
+            if (isAdminPath && !isAdmin) {
                 response.sendError(HttpStatus.FORBIDDEN.value(), "Доступ только для администраторов");
                 return;
             }
-            request.setAttribute("auth.user", user.get());
+            request.setAttribute("auth.user",
+                    new JwtService.AuthUser(identity.userId(), identity.username(), isAdmin));
         }
         chain.doFilter(request, response);
     }
