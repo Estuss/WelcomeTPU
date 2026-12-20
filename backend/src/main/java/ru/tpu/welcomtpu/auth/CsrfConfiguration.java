@@ -16,7 +16,7 @@ public class CsrfConfiguration {
         var registration = new FilterRegistrationBean<>(
                 new CsrfFilter(new HttpSessionCsrfTokenRepository()));
         registration.addUrlPatterns("/api/v1/admin/*", "/api/v1/auth/logout", "/api/v1/auth/csrf");
-        registration.setOrder(2);
+        registration.setOrder(AdminAuthFilter.ORDER + 1);
         return registration;
     }
 }

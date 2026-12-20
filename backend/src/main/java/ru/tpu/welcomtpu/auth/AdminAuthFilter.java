@@ -25,10 +25,11 @@ import java.util.HexFormat;
  * Права проверяются по клейму JWT, стартовой конфигурации и таблице admins.
  */
 @Component
-@Order(2)
+@Order(AdminAuthFilter.ORDER)
 @RequiredArgsConstructor
 public class AdminAuthFilter extends OncePerRequestFilter {
 
+    static final int ORDER = 2;
     public static final String CODEX_DRAFTS_PATH = "/api/v1/integrations/codex/card-drafts";
 
     private final AuthController authController;
