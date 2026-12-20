@@ -28,6 +28,8 @@
 .admin-header__actions { display: flex; align-items: center; gap: 16px; }
 .admin-header__tools { display: flex; align-items: center; gap: 16px; }
 .btn--header { height: 36px; }
+.admin-header__backup { display: flex; gap: 8px; }
+.admin-header__backup .btn.btn--header-icon { width: 36px; padding: 0; justify-content: center; }
 
 .admin-header--with-tabs {
   display: grid;

@@ -5,13 +5,18 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import ru.tpu.welcomtpu.service.CardBackupImportService;
 import ru.tpu.welcomtpu.service.DatabaseBackupService;
 
 import java.io.IOException;
 import java.io.StringWriter;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.ZonedDateTime;
@@ -30,6 +35,7 @@ import java.util.zip.ZipOutputStream;
 public class AdminBackupController {
 
     private final DatabaseBackupService backupService;
+    private final CardBackupImportService cardImport;
 
     @GetMapping("/backup")
     public ResponseEntity<byte[]> backup() {
@@ -49,6 +55,11 @@ public class AdminBackupController {
                 .contentType(MediaType.parseMediaType("application/sql"))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .body(body);
+    }
+
+    @PostMapping(value = "/backup/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public CardBackupImportService.Result importCards(@RequestParam("file") MultipartFile file) throws IOException {
+        return cardImport.importCards(file.getResource().getContentAsString(StandardCharsets.UTF_8));
     }
 
     /**

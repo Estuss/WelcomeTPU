@@ -207,7 +207,7 @@ function AdminCardsPage() {
         setResult({ request, refresh, status: 'error' })
       })
     return () => { active = false }
-  }, [request, refresh, quietRefresh, setParams])
+  }, [request, refresh, quietRefresh, setParams, cardsListNavigation.importVersion])
 
   useEffect(() => {
     const upcoming = (data?.content ?? []).filter((card) => isPublicationScheduled(card, now))
