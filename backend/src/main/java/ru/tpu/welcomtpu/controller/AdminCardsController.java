@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import ru.tpu.welcomtpu.auth.AdminAuthFilter;
 import ru.tpu.welcomtpu.auth.JwtService.AuthUser;
 import ru.tpu.welcomtpu.dto.AdminCardDto;
 import ru.tpu.welcomtpu.dto.CardRevisionDto;
@@ -29,9 +30,9 @@ import java.util.UUID;
  * Поддерживает все типы, включая новый QR.
  */
 @RestController
-@RequestMapping("/api/v1/admin/cards")
 @RequiredArgsConstructor
 public class AdminCardsController {
+    private static final String ADMIN_CARDS_PATH = "/api/v1/admin/cards";
 
     private final CardRepository cardRepository;
     private final SchoolRepository schoolRepository;
@@ -41,11 +42,22 @@ public class AdminCardsController {
     private final CardRevisionRepository revisionRepository;
     private final AssistantService assistant;
 
+    @PostMapping(AdminAuthFilter.CODEX_DRAFTS_PATH)
+    @Transactional
+    public ResponseEntity<AdminCardDto> createCodexDraft(@Valid @RequestBody CardUpsertRequest req,
+                                                         @RequestAttribute("auth.user") AuthUser creator) {
+        if (req.publishedAt() != null || req.publishAt() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Интеграция Codex может создавать только черновики");
+        }
+        return create(req, creator);
+    }
+
     /**
      * POST /api/v1/admin/cards — создать карточку.
      * 201 Created, 400 — валидация, 409 — дубликат unique_hash.
      */
-    @PostMapping
+    @PostMapping(ADMIN_CARDS_PATH)
     @Transactional
     public ResponseEntity<AdminCardDto> create(@Valid @RequestBody CardUpsertRequest req,
                                                @RequestAttribute("auth.user") AuthUser creator) {
@@ -73,7 +85,7 @@ public class AdminCardsController {
     /**
      * PUT /api/v1/admin/cards/{id} — полное обновление. 200 OK, 404 если нет.
      */
-    @PutMapping("/{id}")
+    @PutMapping(ADMIN_CARDS_PATH + "/{id}")
     @Transactional
     public AdminCardDto update(@PathVariable UUID id, @Valid @RequestBody CardUpsertRequest req,
                                @RequestAttribute("auth.user") AuthUser actor) {
@@ -110,7 +122,7 @@ public class AdminCardsController {
     /**
      * DELETE /api/v1/admin/cards/{id} — удалить карточку (детали удаляются каскадом). 204.
      */
-    @DeleteMapping("/{id}")
+    @DeleteMapping(ADMIN_CARDS_PATH + "/{id}")
     @Transactional
     public ResponseEntity<Void> delete(@PathVariable UUID id,
                                        @RequestAttribute("auth.user") AuthUser actor) {
@@ -126,7 +138,7 @@ public class AdminCardsController {
      * GET /api/v1/admin/cards/{id}/history — история изменений карточки,
      * новые сверху. Снимок (snapshot) — полное состояние карточки после действия.
      */
-    @GetMapping("/{id}/history")
+    @GetMapping(ADMIN_CARDS_PATH + "/{id}/history")
     @Transactional(readOnly = true)
     public List<CardRevisionDto> history(@PathVariable UUID id) {
         if (!cardRepository.existsById(id)) {

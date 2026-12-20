@@ -5,15 +5,21 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 
 /**
- * Защита /api/v1/admin/** : только с валидной JWT-cookie access_token.
+ * Защита /api/v1/admin/** с JWT-cookie access_token. Отдельный маршрут
+ * создания черновиков Codex требует собственный токен интеграции.
  * 401 — нет/просрочен токен; 403 — токен валиден, но не админ.
  * Права определяются клеймом JWT (токен выдаётся только админам в /auth/callback,
  * где проверка идёт по env-спискам и таблице admins). Отзыв прав из таблицы
@@ -24,13 +30,32 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class AdminAuthFilter extends OncePerRequestFilter {
 
+    public static final String CODEX_DRAFTS_PATH = "/api/v1/integrations/codex/card-drafts";
+
     private final AuthController authController;
+
+    @Value("${auth.codex-draft-token-sha256:}")
+    private String codexDraftTokenHash;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
         String path = request.getRequestURI();
+        if (CODEX_DRAFTS_PATH.equals(path) && "POST".equals(request.getMethod())) {
+            if (codexDraftTokenHash.isBlank()) {
+                response.sendError(HttpStatus.NOT_FOUND.value());
+                return;
+            }
+            if (!validCodexToken(request.getHeader("Authorization"))) {
+                response.sendError(HttpStatus.UNAUTHORIZED.value(), "Недействительный токен интеграции Codex");
+                return;
+            }
+            request.setAttribute("auth.user", new JwtService.AuthUser(0, "codex-mcp", false));
+            chain.doFilter(request, response);
+            return;
+        }
+
         boolean isAdminPath = path.startsWith("/api/v1/admin/");
         boolean isMe = path.equals("/api/v1/auth/me");
 
@@ -47,5 +72,20 @@ public class AdminAuthFilter extends OncePerRequestFilter {
             request.setAttribute("auth.user", user.get());
         }
         chain.doFilter(request, response);
+    }
+
+    private boolean validCodexToken(String authorization) {
+        if (authorization == null || !authorization.matches("Bearer [A-Za-z0-9_-]{43}")) {
+            return false;
+        }
+        try {
+            byte[] token = authorization.substring("Bearer ".length()).getBytes(StandardCharsets.US_ASCII);
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(token);
+            return MessageDigest.isEqual(digest, HexFormat.of().parseHex(codexDraftTokenHash));
+        } catch (IllegalArgumentException ex) {
+            return false;
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 недоступен", ex);
+        }
     }
 }
