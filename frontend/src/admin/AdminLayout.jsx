@@ -78,6 +78,14 @@ function AdminLayout() {
   return (
     <div className="admin">
       <AdminHeader
+        navigation={
+          <nav className="admin-tabs" aria-label="Разделы админ-панели">
+            <NavLink to="/admin" end className={({ isActive }) => isActive || isCardEditor ? 'admin-tabs__active' : undefined}>
+              Карточки
+            </NavLink>
+            <NavLink to="/admin/admins">Администраторы</NavLink>
+          </nav>
+        }
         tools={
           <>
             <button className="btn btn--outline btn--header" onClick={onBackup} disabled={backup === 'loading'}>
@@ -89,12 +97,6 @@ function AdminLayout() {
       >
         <button className="btn btn--green btn--header" onClick={onLogout}>Выйти</button>
       </AdminHeader>
-      <nav className="admin-tabs" aria-label="Разделы админ-панели">
-        <NavLink to="/admin" end className={({ isActive }) => isActive || isCardEditor ? 'admin-tabs__active' : undefined}>
-          Карточки
-        </NavLink>
-        <NavLink to="/admin/admins">Администраторы</NavLink>
-      </nav>
       <main className="admin-main">
         <Outlet context={cardsListNavigation} />
       </main>

@@ -29,6 +29,15 @@
 .admin-header__tools { display: flex; align-items: center; gap: 16px; }
 .btn--header { height: 36px; }
 
+.admin-header--with-tabs {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  grid-template-areas: "logo tabs actions";
+  column-gap: 24px;
+}
+.admin-header--with-tabs .admin-header__logo { grid-area: logo; justify-self: start; }
+.admin-header--with-tabs .admin-header__actions { grid-area: actions; justify-self: end; }
+
 .admin-main { flex: 1; display: flex; flex-direction: column; }
 .admin-page { width: 100%; max-width: 1440px; margin: 0 auto; padding: 20px 32px 40px; }
 .admin-page--cards { flex: 1 0 auto; display: flex; flex-direction: column; }
@@ -40,15 +49,16 @@
 .admin-state p { margin: 0 0 12px; }
 
 .admin-tabs {
+  grid-area: tabs;
+  align-self: stretch;
   display: flex;
   justify-content: center;
   gap: 24px;
-  padding: 8px 16px 0;
-  background: #fff;
-  border-bottom: 1px solid var(--a-border);
 }
 .admin-tabs a {
-  padding: 12px 4px;
+  display: flex;
+  align-items: center;
+  padding: 12px 4px 10px;
   border-bottom: 2px solid transparent;
   color: #374151;
   font-weight: 600;
@@ -59,6 +69,15 @@
 .admin-tabs a.admin-tabs__active { color: #0b7a39; }
 .admin-tabs a[aria-current="page"],
 .admin-tabs a.admin-tabs__active { border-bottom-color: var(--green); }
+
+@media (max-width: 1040px) {
+  .admin-header--with-tabs {
+    height: auto;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: 64px auto;
+    grid-template-areas: "logo actions" "tabs tabs";
+  }
+}
 
 .admin-users-form {
   display: grid;
@@ -580,6 +599,8 @@
 /* ---------- Телефон ---------- */
 @media (max-width: 767px) {
   .admin-header { height: auto; min-height: 64px; padding: 12px 25px; flex-wrap: wrap; gap: 12px; }
+  .admin-header--with-tabs { display: flex; padding-bottom: 0; }
+  .admin-tabs { order: 4; width: 100%; }
   .admin-header__logo img { height: 38px; }
   .admin-header__actions { display: contents; }
   .admin-header__tools { order: 3; width: 100%; flex-direction: column; align-items: stretch; gap: 8px; }
