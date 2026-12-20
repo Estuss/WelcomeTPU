@@ -34,7 +34,7 @@ mvn spring-boot:run        # запуск (требует запущенного
 Полная спецификация — в файле `docs/REST API для Welcome ТПУ.md`.
 
 - Публичные: `GET /api/v1/schools`, `GET /api/v1/schools/{id}`, `GET /api/v1/cards` (постранично, seed-перемешивание, заголовок `X-Seed`), `GET /api/v1/cards/{id}`
-- Админские (нужна JWT-cookie `access_token`, HttpOnly, срок 1 час):
+- Админские (нужна JWT-cookie `access_token`, HttpOnly, срок 24 часа по умолчанию):
   - `GET|POST /api/v1/admin/schools`, `PUT|DELETE /api/v1/admin/schools/{id}` — при удалении школы её карточки остаются как «ТПУ в целом»
   - `GET /api/v1/admin/cards` — фильтры `type`, `school_id`, `published`, `search`; сортировка `created_at|updated_at|title|published_at`
   - `POST /api/v1/admin/cards`, `PUT|DELETE /api/v1/admin/cards/{id}` — `unique_hash` (sha256 от type/school_id/title/content), дубликат → 409

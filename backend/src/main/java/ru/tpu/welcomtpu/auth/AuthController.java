@@ -78,7 +78,7 @@ public class AuthController {
                 .secure(cookieSecure)
                 .sameSite("Lax")
                 .path("/")
-                .maxAge(3600)
+                .maxAge(jwt.ttlSeconds())
                 .build();
         response.addHeader("Set-Cookie", cookie.toString());
         response.sendRedirect(successRedirect);
