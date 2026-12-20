@@ -31,6 +31,8 @@ public class AdminAuthFilter extends OncePerRequestFilter {
 
     static final int ORDER = 2;
     public static final String CODEX_DRAFTS_PATH = "/api/v1/integrations/codex/card-drafts";
+    public static final String CODEX_PHOTO_PATH = "/api/v1/integrations/codex/card-media/photo";
+    public static final String CODEX_VIDEO_PATH = "/api/v1/integrations/codex/card-media/video";
 
     private final AuthController authController;
     private final AdminUserService adminUsers;
@@ -38,21 +40,27 @@ public class AdminAuthFilter extends OncePerRequestFilter {
     @Value("${auth.codex-draft-token-sha256:}")
     private String codexDraftTokenHash;
 
+    @Value("${auth.codex-media-token-sha256:}")
+    private String codexMediaTokenHash;
+
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
         String path = request.getServletPath();
-        if (CODEX_DRAFTS_PATH.equals(path) && "POST".equals(request.getMethod())) {
-            if (codexDraftTokenHash.isBlank()) {
+        boolean drafts = CODEX_DRAFTS_PATH.equals(path);
+        boolean media = CODEX_PHOTO_PATH.equals(path) || CODEX_VIDEO_PATH.equals(path);
+        if ((drafts || media) && "POST".equals(request.getMethod())) {
+            String tokenHash = drafts ? codexDraftTokenHash : codexMediaTokenHash;
+            if (tokenHash.isBlank()) {
                 response.sendError(HttpStatus.NOT_FOUND.value());
                 return;
             }
-            if (!validCodexToken(request.getHeader("Authorization"))) {
+            if (!validCodexToken(request.getHeader("Authorization"), tokenHash)) {
                 response.sendError(HttpStatus.UNAUTHORIZED.value(), "Недействительный токен интеграции Codex");
                 return;
             }
-            request.setAttribute("auth.user", new JwtService.AuthUser(0, "codex-mcp", false));
+            request.setAttribute("auth.user", new JwtService.AuthUser(0, drafts ? "codex-mcp" : "codex-mcp-media", false));
             chain.doFilter(request, response);
             return;
         }
@@ -78,14 +86,14 @@ public class AdminAuthFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    private boolean validCodexToken(String authorization) {
+    private boolean validCodexToken(String authorization, String tokenHash) {
         if (authorization == null || !authorization.matches("Bearer [A-Za-z0-9_-]{43}")) {
             return false;
         }
         try {
             byte[] token = authorization.substring("Bearer ".length()).getBytes(StandardCharsets.US_ASCII);
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(token);
-            return MessageDigest.isEqual(digest, HexFormat.of().parseHex(codexDraftTokenHash));
+            return MessageDigest.isEqual(digest, HexFormat.of().parseHex(tokenHash));
         } catch (IllegalArgumentException ex) {
             return false;
         } catch (NoSuchAlgorithmException ex) {

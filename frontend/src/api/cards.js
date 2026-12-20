@@ -29,7 +29,17 @@ export function toCard(dto) {
     sourceUrl: dto.sources?.[0]?.url || null,
   }
 
-  if (dto.type === 'CUSTOM') card.customPayload = dto.custom_details?.payload
+  const details = dto.media_details
+  card.imageUrl ||= dto.person_details?.photo?.url || details?.asset?.url
+    || (details?.media_type === 'PHOTO' && webUrl(details.external_url) ? details.external_url : null)
+  const videoUrl = dto.video_url || (details?.media_type === 'VIDEO' ? details.external_url : null)
+  if (webUrl(videoUrl)) card.videoUrl = videoUrl
+
+  if (dto.type === 'CUSTOM') {
+    card.customPayload = dto.custom_details?.payload
+    // У свободной карточки часть загруженных фото уже может быть встроена в текст.
+    card.imageUrl = dto.images?.find(({ url }) => url && !card.customPayload?.includes(url))?.url ?? null
+  }
 
   if (dto.type === 'EVENT' && (dto.event_details || dto.eventDetails)) {
     const e = dto.event_details || dto.eventDetails

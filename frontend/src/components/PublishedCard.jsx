@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowUpRight } from './Icons'
 import CustomDocument from '../custom/CustomDocument'
 import CardQr from './CardQr'
+import CardVideo from './CardVideo'
 import { TYPE_NAMES } from '../admin/format'
 
 export function External({ href, children, className = '' }) {
@@ -36,6 +37,7 @@ function EventPopup({ event, onClose }) {
     {event.date && <p>{event.date}{event.time && ` · ${event.time}`}</p>}
     {event.place && <p>{event.place}</p>}
     {event.text && <p className="category-popup-text">{event.text}</p>}
+    <CardVideo url={event.videoUrl} title={event.title} poster={event.imageUrl} />
     <div className="category-popup-links">{event.sourceUrl && <External href={event.sourceUrl}>Источник</External>}{event.linkUrl && <External className="category-primary" href={event.linkUrl}>Перейти к мероприятию</External>}</div>
   </dialog>
 }
@@ -55,17 +57,23 @@ function EventCard({ event }) {
 export default function PublishedCard({ card, files }) {
   if (card.type === 'EVENT') return <EventCard event={card} />
   const qr = card.qrTargetUrl && <CardQr url={card.qrTargetUrl} />
+  const video = card.videoUrl && <CardVideo url={card.videoUrl} title={card.title} poster={card.imageUrl} />
+  const custom = card.type === 'CUSTOM'
+  const art = video || (card.imageUrl ? <img src={card.imageUrl} alt="" /> : qr)
+  const hasVisual = custom ? Boolean(card.imageUrl) : Boolean(art || card.value != null)
+  const visual = custom && card.imageUrl ? <img src={card.imageUrl} alt="" /> : art
   return (
-    <article className={card.type === 'CUSTOM' ? 'category-fact category-custom' : 'category-fact'}>
+    <article className={custom ? 'category-fact category-custom' : hasVisual ? 'category-fact' : 'category-fact category-fact--text'}>
       <div className="category-fact-body">
         {card.type !== 'CUSTOM' && <div className="category-kicker">{TYPE_NAMES[card.type] || (card.type === 'HISTORY' && 'История') || card.type}</div>}
         <h3>{card.title}</h3>
         {card.type === 'CUSTOM' ? <CustomDocument payload={card.customPayload} files={files} /> : card.text && <p>{card.text}</p>}
-        {card.imageUrl && qr}
+        {(video || card.imageUrl) && qr}
+        {custom && video}
         {card.sourceUrl && <External href={card.sourceUrl}>Источник</External>}
       </div>
-      {card.type !== 'CUSTOM' && <div className="category-fact-visual">
-        <div className="category-fact-art">{card.imageUrl ? <img src={card.imageUrl} alt="" /> : qr || <div className="category-cube" aria-hidden="true"><svg viewBox="0 0 120 130"><path fill="#25ad42" d="M60 4 116 36 60 68 4 36Z"/><path fill="#07803b" d="M4 36 60 68 60 126 4 94Z"/><path fill="#196b2d" d="M60 68 116 36 116 94 60 126Z"/></svg></div>}</div>
+      {hasVisual && <div className="category-fact-visual">
+        {visual && <div className="category-fact-art">{visual}</div>}
         {card.value != null && <div className="category-stat"><strong>{card.value}</strong>{card.label && <span>{card.label}</span>}</div>}
       </div>}
     </article>
