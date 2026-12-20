@@ -19,6 +19,7 @@ jobs:
     env:
       COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml
       COMPOSE_PROJECT_NAME: welcometpu-ci
+      CODEX_DRAFT_TEST_TOKEN: abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ
 
     steps:
       - name: Получить код
@@ -79,6 +80,7 @@ jobs:
 
       - name: Запустить тестовую базу и бэкенд
         run: |
+          printf 'AUTH_CODEX_DRAFT_TOKEN_SHA256=%s\n' "$(printf '%s' "$CODEX_DRAFT_TEST_TOKEN" | sha256sum | cut -d ' ' -f 1)" >> .env
           docker compose up -d --wait --wait-timeout 180 postgres backend
 
       - name: Проверить вход и доступ к админке
@@ -179,6 +181,11 @@ jobs:
         run: |
           newman run 'postman/Welcome TPU проверки записи CI.postman_collection.json' --folder Удаление \
             -e reports/write-env.json -r cli,junit --reporter-junit-export reports/write-cleanup.xml --timeout-request 10000
+
+      - name: Проверить создание черновика через MCP
+        run: |
+          npm ci --prefix mcp
+          node mcp/test-integration.mjs http://localhost:8080
 
       - name: Собрать логи контейнеров
         if: always()
