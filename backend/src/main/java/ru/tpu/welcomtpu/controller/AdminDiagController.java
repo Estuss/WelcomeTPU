@@ -78,6 +78,7 @@ public class AdminDiagController {
         out.put("authorize", runWithTimeout(() -> httpGet(authorizeUrl)));
         out.put("checkToken", runWithTimeout(() -> httpGet(checkTokenUrl)));
         out.put("accessTokenFakeCode", runWithTimeout(this::accessTokenFakeCode));
+        out.put("outboundControl", runWithTimeout(this::outboundControlProbe));
         return out;
     }
 
@@ -130,6 +131,17 @@ public class AdminDiagController {
         long start = System.nanoTime();
         try (Socket socket = new Socket()) {
             socket.connect(new InetSocketAddress(DIAG_HOST, DIAG_PORT), (int) DIAG_TIMEOUT.toMillis());
+            Map<String, Object> result = success("connected", true, elapsedMs(start));
+            result.put("remoteAddress", String.valueOf(socket.getRemoteSocketAddress()));
+            return result;
+        }
+    }
+
+    /** Контрольный внешний хост: отличает «заблокирован только ТПУ» от «весь исходящий трафик». */
+    private Map<String, Object> outboundControlProbe() throws Exception {
+        long start = System.nanoTime();
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress("api.ipify.org", 443), (int) DIAG_TIMEOUT.toMillis());
             Map<String, Object> result = success("connected", true, elapsedMs(start));
             result.put("remoteAddress", String.valueOf(socket.getRemoteSocketAddress()));
             return result;
