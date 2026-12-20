@@ -10,7 +10,7 @@ import swirls from '../assets/swirls.svg'
 import swirlsMobile from '../assets/swirls-mobile.svg'
 
 const START_LINKS = [
-  { title: 'Выбрать профессию', href: 'https://tpu.ru/abiturient/' },
+  { title: 'Выбрать профессию', to: '/quizzes' },
   { title: 'Узнать жизнь студентов', href: 'https://tpu.ru/tpu-life/' },
   { title: 'Посмотреть реальные проекты', href: 'https://news.tpu.ru/news/16-studencheskikh-komand-predstavili-rezultaty-vitriny-proektov-/' },
 ]
@@ -75,12 +75,12 @@ function HomePage() {
         <nav className="home-start" aria-labelledby="home-start-title">
           <h2 className="home-start__title" id="home-start-title">С чего начнём?</h2>
           <div className="home-start__links">
-            {START_LINKS.map(({ title, href }) => (
-              <a className="home-start__link" key={href} href={href}>
-                {title}
-                <span aria-hidden="true"><ArrowRight size={22} /></span>
-              </a>
-            ))}
+            {START_LINKS.map(({ title, href, to }) => {
+              const content = <>{title}<span aria-hidden="true"><ArrowRight size={22} /></span></>
+              return to
+                ? <Link className="home-start__link" key={to} to={to}>{content}</Link>
+                : <a className="home-start__link" key={href} href={href}>{content}</a>
+            })}
           </div>
         </nav>
         <h2 className="schools__title" id="schools">Наши школы</h2>

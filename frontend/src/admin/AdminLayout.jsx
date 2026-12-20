@@ -84,6 +84,7 @@ function AdminLayout() {
               Карточки
             </NavLink>
             <NavLink to="/admin/admins">Администраторы</NavLink>
+            <NavLink to="/admin/quizzes">Опросники</NavLink>
           </nav>
         }
         tools={

@@ -7,11 +7,14 @@ import CardsPage from './pages/CardsPage'
 import CategoryPage from './pages/CategoryPage'
 import AnnouncementsPage from './pages/AnnouncementsPage'
 import NotFoundPage from './pages/NotFoundPage'
+import { QuizListPage, QuizPage } from './pages/QuizPages'
 import AdminLayout from './admin/AdminLayout'
 import AdminLoginPage from './admin/AdminLoginPage'
 import AdminCardsPage from './admin/AdminCardsPage'
 import AdminUsersPage from './admin/AdminUsersPage'
 import AdminCardFormPage from './admin/AdminCardFormPage'
+import AdminQuizzesPage from './admin/AdminQuizzesPage'
+import AdminQuizFormPage from './admin/AdminQuizFormPage'
 
 // Обычный сайт: шапка Welcome TPU и страница внутри
 function SiteLayout() {
@@ -51,6 +54,9 @@ function App() {
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<AdminCardsPage />} />
         <Route path="admins" element={<AdminUsersPage />} />
+        <Route path="quizzes" element={<AdminQuizzesPage />} />
+        <Route path="quizzes/new" element={<AdminQuizFormPage />} />
+        <Route path="quizzes/:id" element={<AdminQuizFormPage />} />
         <Route path="cards/new" element={<AdminCardFormPage />} />
         <Route path="cards/:id" element={<AdminCardFormPage />} />
       </Route>
@@ -62,6 +68,8 @@ function App() {
         <Route path="/cards" element={<CardsPage />} />
         <Route path="/cards/:schoolId" element={<CardsPage />} />
         <Route path="/announcements" element={<AnnouncementsPage />} />
+        <Route path="/quizzes" element={<QuizListPage />} />
+        <Route path="/quizzes/:id" element={<QuizPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

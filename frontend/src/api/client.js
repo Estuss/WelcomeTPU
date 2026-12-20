@@ -29,8 +29,10 @@ async function request(method, path, { params = {}, json, form } = {}) {
   let body
   if (method !== 'GET') {
     headers['X-Requested-With'] = 'XMLHttpRequest'
-    const csrf = await getCsrfToken()
-    if (csrf) headers[csrf.header_name] = csrf.token
+    if (path.startsWith('/admin/') || path === '/auth/logout') {
+      const csrf = await getCsrfToken()
+      if (csrf) headers[csrf.header_name] = csrf.token
+    }
   }
   if (json !== undefined) {
     headers['Content-Type'] = 'application/json'
