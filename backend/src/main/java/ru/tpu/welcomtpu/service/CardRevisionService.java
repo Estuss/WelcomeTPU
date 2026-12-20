@@ -22,6 +22,7 @@ public class CardRevisionService {
     public static final String PUBLISH = "PUBLISH";
     public static final String UNPUBLISH = "UNPUBLISH";
     public static final String ATTACH_IMAGE = "ATTACH_IMAGE";
+    public static final String ATTACH_VIDEO = "ATTACH_VIDEO";
     public static final String DETACH_IMAGE = "DETACH_IMAGE";
     public static final String DELETE = "DELETE";
 

@@ -423,7 +423,7 @@ function AdminCardForm({ id }) {
 
   function previewCard() {
     const body = buildBody(null)
-    const preview = toCard({ ...body, images: filePreview ? [{ url: filePreview }] : card?.images })
+    const preview = toCard({ ...body, video_url: card?.video_url, images: filePreview ? [{ url: filePreview }] : card?.images })
     preview.title ||= 'Без заголовка'
     if (!webUrl(preview.sourceUrl)) preview.sourceUrl = null
     if (!webUrl(preview.linkUrl)) preview.linkUrl = null

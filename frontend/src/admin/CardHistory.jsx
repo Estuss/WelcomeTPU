@@ -8,6 +8,7 @@ const ACTIONS = {
   PUBLISH: 'Публикация',
   UNPUBLISH: 'Снятие с публикации',
   ATTACH_IMAGE: 'Добавление изображения',
+  ATTACH_VIDEO: 'Добавление видео',
   DETACH_IMAGE: 'Удаление изображения',
   DELETE: 'Удаление карточки',
 }

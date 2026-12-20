@@ -19,6 +19,7 @@ public final class CardMapper {
                 c.getContent(),
                 c.getContentFormat().name(),
                 c.getPublishedAt(),
+                c.getVideoUrl(),
                 c.getSources().stream().map(CardDto.SourceDto::from).toList(),
                 c.getCardAssets().stream().map(ca -> AssetRefDto.from(ca.getAsset())).toList(),
                 c.getTags().stream().map(ru.tpu.welcomtpu.model.Tag::getName).toList(),

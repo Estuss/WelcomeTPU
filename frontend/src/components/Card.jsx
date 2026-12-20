@@ -1,5 +1,6 @@
 import CustomDocument from '../custom/CustomDocument'
 import CardQr from './CardQr'
+import CardVideo from './CardVideo'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from './Icons'
 
@@ -25,10 +26,13 @@ function ExtLink({ href, children }) {
 
 function Card({ card }) {
   const label = LABELS[card.type] || card.type || ''
+  const video = <CardVideo url={card.videoUrl} title={card.title} poster={card.imageUrl} />
 
   if (card.type === 'CUSTOM') return <article className="card card--custom">
     <h2 className="card__title">{card.title}</h2>
     <CustomDocument payload={card.customPayload} />
+    {card.imageUrl && <img className="card-cover-inline" src={card.imageUrl} alt="" />}
+    {video}
     {card.sourceUrl && <ExtLink href={card.sourceUrl}>Источник</ExtLink>}
   </article>
 
@@ -41,6 +45,8 @@ function Card({ card }) {
           <div className="stat__value">{card.value}</div>
           <div className="stat__label">{card.label}</div>
         </div>
+        {card.imageUrl && <img className="card-cover-inline" src={card.imageUrl} alt="" />}
+        {video}
         {card.sourceUrl && <ExtLink href={card.sourceUrl}>Источник</ExtLink>}
       </div>
     )
@@ -64,6 +70,7 @@ function Card({ card }) {
             </div>
             {card.imageUrl && <div className="event__img"><img src={card.imageUrl} alt="" /></div>}
           </div>
+          {video}
           {card.linkUrl && <ExtLink href={card.linkUrl}>Подробнее</ExtLink>}
         </div>
       </div>
@@ -78,6 +85,7 @@ function Card({ card }) {
         <div className="card__label">{label}</div>
         <h2 className="card__title">{card.title}</h2>
         <p className="card__text">{card.text}</p>
+        {video}
         {card.qrTargetUrl && <CardQr url={card.qrTargetUrl} />}
         {card.sourceUrl && <ExtLink href={card.sourceUrl}>Источник</ExtLink>}
       </div>

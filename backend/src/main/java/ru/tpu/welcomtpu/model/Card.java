@@ -51,6 +51,9 @@ public class Card {
     @Column(name = "publish_at")
     private Instant publishAt;
 
+    @Column(name = "video_url", length = 1024, updatable = false)
+    private String videoUrl;
+
     /** sha256 от type, school_id, title, content. */
     @Column(name = "unique_hash", nullable = false, unique = true, length = 64)
     private String uniqueHash;

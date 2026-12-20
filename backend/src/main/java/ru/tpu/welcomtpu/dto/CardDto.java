@@ -13,6 +13,7 @@ public record CardDto(
         String content,
         @JsonProperty("content_format") String contentFormat,
         @JsonProperty("published_at") java.time.Instant publishedAt,
+        @JsonProperty("video_url") String videoUrl,
         List<SourceDto> sources,
         List<AssetRefDto> images,
         List<String> tags,
